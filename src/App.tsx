@@ -1957,7 +1957,7 @@ export default function App() {
 
   return (
     <div
-      className={`relative min-h-screen font-sans transition-colors duration-300 overflow-x-hidden ${
+      className={`relative min-h-screen font-sans transition-colors duration-300 overflow-x-clip ${
         dark ? 'bg-[#070B14] text-white' : 'bg-[#F3F6FB] text-slate-900'
       }`}
     >
@@ -1986,7 +1986,7 @@ export default function App() {
       )}
 
       <header
-        className={`sticky top-0 z-50 border-b px-4 sm:px-6 py-3 backdrop-blur-md ${
+        className={`sticky top-relative z-50 border-b px-4 sm:px-6 py-3 backdrop-blur-md ${
           dark ? 'border-white/10 bg-slate-950/85' : 'border-slate-200 bg-white/90 shadow-sm'
         }`}
       >
