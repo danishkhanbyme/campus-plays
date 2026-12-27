@@ -1,3 +1,7 @@
+import { onAuthStateChanged, signOut, type User } from "firebase/auth";
+import { auth } from "./firebase";
+import AuthModal from "./AuthModal";
+
 import { useState, useRef, useEffect, useCallback, Suspense } from 'react';
 import type { ReactNode } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
@@ -1759,6 +1763,13 @@ function CarGame({ level, dark, sound, onWin, onNext, onRetry, onBack }: GamePro
 }
 
 export default function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [showAuth, setShowAuth] = useState(false);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (u) => setUser(u));
+    return () => unsub();
+  }, []);
   const [theme, setTheme] = useState<ThemeMode>(() => {
     try {
       return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
@@ -1986,7 +1997,7 @@ export default function App() {
       )}
 
       <header
-        className={`sticky top-relative z-50 border-b px-4 sm:px-6 py-3 backdrop-blur-md ${
+        className={`sticky top- z-50 border-b px-4 sm:px-6 py-3 backdrop-blur-md ${
           dark ? 'border-white/10 bg-slate-950/85' : 'border-slate-200 bg-white/90 shadow-sm'
         }`}
       >
@@ -2078,6 +2089,21 @@ export default function App() {
                 <Volume2 className="h-4 w-4 text-emerald-500" />
               )}
             </button>
+            {user ? (
+            <button
+              onClick={() => signOut(auth)}
+              className="rounded-xl border border-slate-500/40 px-3 py-2 text-xs font-semibold hover:bg-slate-800/40"
+            >
+              Logout
+            </button>
+          ) : (
+            <button
+              onClick={() => setShowAuth(true)}
+              className="rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+            >
+              Login
+            </button>
+          )}
           </div>
         </div>
       </header>
@@ -2675,6 +2701,7 @@ export default function App() {
           </div>
         )}
       </main>
+      {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
     </div>
   );
 }
