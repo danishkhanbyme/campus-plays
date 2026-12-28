@@ -7,6 +7,8 @@ import type { ReactNode } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Float, Stars, Box, Cylinder, Sphere, Torus } from '@react-three/drei';
 import type { Group } from 'three';
+import EndlessRunner from './EndlessRunner';
+import SkyBackground from './SkyBackground';
 import {
   Trophy, Footprints, Home, Volume2, VolumeX, Sun, Moon, ArrowLeft, RotateCcw,
   CheckCircle2, XCircle, Play, Pause, Square, Sparkles, BookOpen, Scale, Award,
@@ -17,7 +19,7 @@ import {
 type AppMode = 'home' | 'quiz' | 'games' | 'fitness';
 type ThemeMode = 'dark' | 'light';
 type TopQuizCategory = 'education' | 'sports' | 'politics';
-type EduSubject = 'science' | 'maths' | 'history' | 'geography' | 'cs';
+type EduSubject = 'science' | 'maths' | 'history' | 'geography' | 'cs' | 'gk';
 type GameId = 'candy' | 'bubble' | 'car';
 type QTuple = readonly [string, readonly [string, string, string, string], number, 'S' | 'C'];
 
@@ -46,6 +48,27 @@ const THEME_KEY = 'campus_blitz_theme_v4';
 const TOTAL_LEVELS = 50;
 
 const EDU_SUBJECTS: Record<EduSubject, SubjectMeta> = {
+  gk: {
+    title: 'General Knowledge',
+    desc: 'World, India & Current Affairs',
+    icon: <Globe className="h-5 w-5 text-amber-400" />,
+    accent: 'text-amber-400',
+    badgeDark: 'bg-amber-500/20 text-amber-200 border-amber-400/30',
+    badgeLight: 'bg-amber-100 text-amber-800 border-amber-300',
+    cardDark: 'from-amber-950/75 via-slate-900 to-slate-950 border-amber-400/25',
+    cardLight: 'from-amber-50 via-white to-yellow-50 border-amber-200',
+    glow: 'radial-gradient(circle at 75% 25%, rgba(245,158,11,0.35), transparent 60%)',
+    questions: [
+      ['Which is the largest ocean on Earth?', ['Atlantic Ocean', 'Indian Ocean', 'Pacific Ocean', 'Arctic Ocean'], 2, 'S'],
+      ['Who is known as the Father of the Indian Constitution?', ['Mahatma Gandhi', 'Dr. B. R. Ambedkar', 'Jawaharlal Nehru', 'Sardar Patel'], 1, 'S'],
+      ['What is the currency of Japan?', ['Won', 'Yuan', 'Yen', 'Ringgit'], 2, 'S'],
+      ['Which planet is known as the Red Planet?', ['Venus', 'Mars', 'Jupiter', 'Saturn'], 1, 'S'],
+      ['In which year did India gain independence?', ['1945', '1946', '1947', '1950'], 2, 'S'],
+      ['Which gas do plants absorb from the atmosphere?', ['Oxygen', 'Nitrogen', 'Carbon Dioxide', 'Hydrogen'], 2, 'S'],
+      ['What is the capital of Australia?', ['Sydney', 'Melbourne', 'Canberra', 'Perth'], 2, 'S'],
+      ['Which is the longest river in the world?', ['Amazon', 'Nile', 'Ganga', 'Yangtze'], 1, 'S'],
+    ],
+  },
   science: {
     title: 'Science',
     desc: 'Physics, Chemistry & Biology (School to College).',
@@ -1763,11 +1786,15 @@ function CarGame({ level, dark, sound, onWin, onNext, onRetry, onBack }: GamePro
 }
 
 export default function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const [showAuth, setShowAuth] = useState(false);
+ const [showRunner, setShowRunner] = useState(false);
+ const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (u) => setUser(u));
+    const unsub = onAuthStateChanged(auth, (u) => {
+      setUser(u);
+      setAuthLoading(false);
+    });
     return () => unsub();
   }, []);
   const [theme, setTheme] = useState<ThemeMode>(() => {
@@ -1965,20 +1992,50 @@ export default function App() {
     if (id === 'bubble') return <BubbleShooterGame key={k} {...props} />;
     return <CarGame key={k} {...props} />;
   };
+if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
+        <div className="text-sm font-semibold tracking-wider text-indigo-400">
+          Loading Campus Blitz...
+        </div>
+      </div>
+    );
+  }
 
+  if (!user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 p-4 text-white">
+        <AuthModal onClose={() => {}} />
+      </div>
+    );
+  }
+  if (showRunner) {
+    return (
+      <div className={`min-h-screen p-4 ${dark ? 'bg-[#070B14] text-white' : 'bg-[#F3F6FB] text-slate-900'}`}>
+        <EndlessRunner dark={dark} onBack={() => setShowRunner(false)} />
+      </div>
+    );
+  }
   return (
-    <div
-      className={`relative min-h-screen font-sans transition-colors duration-300 overflow-x-clip ${
-        dark ? 'bg-[#070B14] text-white' : 'bg-[#F3F6FB] text-slate-900'
+    
+      <div
+      className={`relative min-h-screen font-sans transition-colors duration-300 overflow-x-hidden ${
+        dark ? 'bg-transparent text-white' : 'bg-transparent text-slate-900'
       }`}
     >
+      <SkyBackground dark={dark} />
       {mode === 'quiz' && quizPhase === 'playing' && activeMeta && (
-        <div className="fixed inset-0 z-0 pointer-events-none">
+        <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
           <div
             className="absolute inset-0"
             style={{ background: activeMeta.glow, opacity: dark ? 0.9 : 0.45 }}
           />
-          <Canvas camera={{ position: [0, 0.4, 8.2], fov: 45 }}>
+          <Canvas
+  camera={{ position: [0, 0.4, 10], fov: 55 }}
+  dpr={[1, 2]}
+  resize={{ scroll: false }}
+  className="h-full w-full"
+>
             <ambientLight intensity={dark ? 0.65 : 1} />
             <directionalLight position={[6, 8, 6]} intensity={dark ? 1.5 : 1.2} />
             <Suspense fallback={null}>
@@ -2013,6 +2070,7 @@ export default function App() {
             <span>CAMPUS BLITZ</span>
           </button>
           <nav className="flex flex-wrap items-center gap-1">
+            
             <button
               onClick={() => {
                 sound.click();
@@ -2089,21 +2147,12 @@ export default function App() {
                 <Volume2 className="h-4 w-4 text-emerald-500" />
               )}
             </button>
-            {user ? (
             <button
-              onClick={() => signOut(auth)}
-              className="rounded-xl border border-slate-500/40 px-3 py-2 text-xs font-semibold hover:bg-slate-800/40"
-            >
-              Logout
-            </button>
-          ) : (
-            <button
-              onClick={() => setShowAuth(true)}
-              className="rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
-            >
-              Login
-            </button>
-          )}
+            onClick={() => signOut(auth)}
+            className="rounded-xl border border-slate-500/40 px-3 py-2 text-xs font-semibold hover:bg-slate-800/40"
+          >
+            Logout
+          </button>
           </div>
         </div>
       </header>
@@ -2536,6 +2585,33 @@ export default function App() {
               </button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <button
+  onClick={() => {
+    sound.click();
+    setShowRunner(true);
+  }}
+  className={`group relative overflow-hidden rounded-3xl border p-6 text-left transition-all hover:scale-[1.02] ${
+    dark
+      ? 'border-cyan-500/30 bg-gradient-to-br from-indigo-950/80 via-slate-900 to-slate-950'
+      : 'border-cyan-200 bg-gradient-to-br from-cyan-50 via-white to-indigo-50 shadow-sm'
+  }`}
+>
+  <div className="mb-4 flex items-center justify-between">
+    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cyan-500/15 text-2xl">
+      🏃
+    </div>
+    <span className="rounded-full bg-cyan-500/20 px-2.5 py-1 text-[11px] font-bold text-cyan-400">
+      Endless
+    </span>
+  </div>
+  <h3 className="text-lg font-extrabold">Endless Dash</h3>
+  <p className={`mt-1 text-xs ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
+    No level limit! Dodge barriers, grab stars & beat your high score.
+  </p>
+  <div className="mt-5 text-xs font-bold tracking-wider text-cyan-400 uppercase">
+    Play Now →
+  </div>
+</button>
               {gamesList.map((g) => (
                 <button
                   key={g.id}
@@ -2701,7 +2777,7 @@ export default function App() {
           </div>
         )}
       </main>
-      {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
+      
     </div>
   );
 }
