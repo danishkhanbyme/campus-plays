@@ -9,6 +9,8 @@ import { Float, Stars, Box, Cylinder, Sphere, Torus } from '@react-three/drei';
 import type { Group } from 'three';
 import EndlessRunner from './EndlessRunner';
 import SkyBackground from './SkyBackground';
+import MathSolver from './MathSolver';
+import LudoGame from './LudoGame';
 import {
   Trophy, Footprints, Home, Volume2, VolumeX, Sun, Moon, ArrowLeft, RotateCcw,
   CheckCircle2, XCircle, Play, Pause, Square, Sparkles, BookOpen, Scale, Award,
@@ -1787,6 +1789,8 @@ function CarGame({ level, dark, sound, onWin, onNext, onRetry, onBack }: GamePro
 
 export default function App() {
  const [showRunner, setShowRunner] = useState(false);
+ const [showMathSolver, setShowMathSolver] = useState(false);
+ const [showLudo, setShowLudo] = useState(false);
  const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
@@ -2016,7 +2020,24 @@ if (authLoading) {
       </div>
     );
   }
+  if (showMathSolver) {
+    return (
+      <div className={`min-h-screen p-4 ${dark ? 'bg-transparent text-white' : 'bg-transparent text-slate-900'}`}>
+        <SkyBackground dark={dark} />
+        <MathSolver dark={dark} onBack={() => setShowMathSolver(false)} />
+      </div>
+    );
+  }
+  if (showLudo) {
+    return (
+      <div className={`min-h-screen p-4 ${dark ? 'bg-transparent text-white' : 'bg-transparent text-slate-900'}`}>
+        <SkyBackground dark={dark} />
+        <LudoGame dark={dark} onBack={() => setShowLudo(false)} />
+      </div>
+    );
+  }
   return (
+    
     
       <div
       className={`relative min-h-screen font-sans transition-colors duration-300 overflow-x-hidden ${
@@ -2612,6 +2633,60 @@ if (authLoading) {
     Play Now →
   </div>
 </button>
+<button
+              onClick={() => {
+                sound.click();
+                setShowMathSolver(true);
+              }}
+              className={`group relative overflow-hidden rounded-3xl border p-6 text-left transition-all hover:scale-[1.02] ${
+                dark
+                  ? 'border-emerald-500/30 bg-gradient-to-br from-emerald-950/80 via-slate-900 to-slate-950'
+                  : 'border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-teal-50 shadow-sm'
+              }`}
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/15 text-2xl">
+                  🧮
+                </div>
+                <span className="rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-emerald-400">
+                  60s Speed
+                </span>
+              </div>
+              <h3 className="text-lg font-extrabold">Math Solver</h3>
+              <p className={`mt-1 text-xs ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
+                Race the clock across Easy, Medium & Hard mental math rounds.
+              </p>
+              <div className="mt-5 text-xs font-bold tracking-wider text-emerald-400 uppercase">
+                Play Now →
+              </div>
+            </button>
+            <button
+              onClick={() => {
+                sound.click();
+                setShowLudo(true);
+              }}
+              className={`group relative overflow-hidden rounded-3xl border p-6 text-left transition-all hover:scale-[1.02] ${
+                dark
+                  ? 'border-amber-500/30 bg-gradient-to-br from-amber-950/80 via-slate-900 to-slate-950'
+                  : 'border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 shadow-sm'
+              }`}
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-500/15 text-2xl">
+                  🎲
+                </div>
+                <span className="rounded-full bg-amber-500/20 px-2.5 py-1 text-[11px] font-bold text-amber-400">
+                  1–4 Players
+                </span>
+              </div>
+              <h3 className="text-lg font-extrabold">Ludo Royale</h3>
+              <p className={`mt-1 text-xs ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
+                Classic board game with AI opponent & animated dice.
+              </p>
+              <div className="mt-5 text-xs font-bold tracking-wider text-amber-400 uppercase">
+                Play Now →
+              </div>
+            </button>
               {gamesList.map((g) => (
                 <button
                   key={g.id}
