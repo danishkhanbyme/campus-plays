@@ -11,6 +11,7 @@ import EndlessRunner from './EndlessRunner';
 import SkyBackground from './SkyBackground';
 import MathSolver from './MathSolver';
 import LudoGame from './LudoGame';
+import ApexCarGame from './CarGames';
 import {
   Trophy, Footprints, Home, Volume2, VolumeX, Sun, Moon, ArrowLeft, RotateCcw,
   CheckCircle2, XCircle, Play, Pause, Square, Sparkles, BookOpen, Scale, Award,
@@ -1994,7 +1995,8 @@ export default function App() {
     const k = `${id}-${lvl}-${gameRunId}`;
     if (id === 'candy') return <CandyGame key={k} {...props} />;
     if (id === 'bubble') return <BubbleShooterGame key={k} {...props} />;
-    return <CarGame key={k} {...props} />;
+    if (id === 'car') return <ApexCarGame key={k} dark={dark} onBack={props.onBack} />;
+return <CarGame key={k} {...props} />;
   };
 if (authLoading) {
     return (
