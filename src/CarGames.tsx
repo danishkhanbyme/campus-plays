@@ -123,7 +123,7 @@ export interface CarGamesProps {
   isAdmin?: boolean;
 }
 
-const SAVE_KEY = 'campus_plays_car_games_v7_mobile';
+const SAVE_KEY = 'campus_plays_car_games_v8_clean';
 const RIVAL_LANES = [-4.8, 1.6, 4.8] as const;
 const PLAYER_START_X = -1.6;
 const ROAD_WIDTH = 14.8;
@@ -1558,9 +1558,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
 
   const handleWheelMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!wheelCenterRef.current) return;
-    const dx = isPortraitMobile
-      ? e.clientY - wheelCenterRef.current.y
-      : e.clientX - wheelCenterRef.current.x;
+    const dx = e.clientX - wheelCenterRef.current.x;
     const clamped = Math.max(-55, Math.min(55, dx));
     setWheelDeg(clamped * 1.45);
     touchRef.current.left = clamped < -10;
@@ -2292,16 +2290,21 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
   const arcOffset = arcTotal - arcTotal * rpmClamped;
 
   return (
-    <div
-      className={`relative overflow-hidden select-none bg-slate-950 font-sans ${
-        isPortraitMobile
-          ? 'fixed top-1/2 left-1/2 h-[100vw] w-[100dvh] -translate-x-1/2 -translate-y-1/2 rotate-90'
-          : 'h-[100dvh] w-full'
-      }`}
-    >
+    <div className="fixed inset-0 z-50 h-[100dvh] w-full overflow-hidden select-none bg-slate-950 font-sans">
       <div ref={mountRef} className="absolute inset-0 h-full w-full" />
 
-      {/* Top Bar — ZERO Overlap on Mobile */}
+      {/* Portrait Mobile Overlay — Phone ghoralei full screen */}
+      {isPortraitMobile && (
+        <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-slate-950/95 p-6 text-center text-white backdrop-blur-md">
+          <div className="mb-3 text-5xl">📱↻</div>
+          <h3 className="text-xl font-black tracking-wide">ROTATE YOUR PHONE</h3>
+          <p className="mt-1.5 text-xs text-slate-300">
+            Landscape mode-e phone-ta ghuriye nao
+          </p>
+        </div>
+      )}
+
+      {/* Top Bar — ZERO Overlap */}
       <div className="pointer-events-none absolute top-0 right-0 left-0 z-20 flex flex-col gap-1.5 p-2.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
         <div className="pointer-events-auto flex items-center justify-between gap-2 sm:justify-start">
           <div className="flex items-center gap-1.5">
@@ -2324,7 +2327,6 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             )}
           </div>
 
-          {/* Mobile Right Top Buttons */}
           <div className="flex items-center gap-1.5 sm:hidden">
             <button
               type="button"
@@ -2344,7 +2346,6 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
           </div>
         </div>
 
-        {/* Desktop Right Top Buttons */}
         <div className="pointer-events-auto hidden items-center gap-2 sm:flex">
           <button
             type="button"
@@ -2650,7 +2651,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             </div>
           </div>
 
-          {/* MOBILE SEGMENT 1: Realistic Touch Steering Wheel (Left) */}
+          {/* MOBILE SEGMENT 1: Touch Steering Wheel (Left) */}
           <div className="pointer-events-auto absolute bottom-3 left-3 z-20 flex flex-col items-center gap-1 md:hidden">
             <div
               onPointerDown={handleWheelStart}
