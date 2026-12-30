@@ -1915,12 +1915,16 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
         carRig.chassis.rotation.z = 0;
         carRig.chassis.rotation.x = 0;
         for (const f of carRig.nitroFlames) f.visible = false;
-        // Closer framing on mobile so the car sits clearly in the open garage band above the specs card
-        const gDist = isNarrow ? 5.1 : 5.7;
-        camera.fov = isNarrow ? 54 : 52;
+
+        const gDist = isNarrow ? 7.3 : 6.1;
+        camera.fov = isNarrow ? 48 : 50;
         camera.updateProjectionMatrix();
-        camera.position.set(Math.sin(garageAngle) * gDist, isNarrow ? 1.48 : 1.72, Math.cos(garageAngle) * gDist);
-        camera.lookAt(0, isNarrow ? 0.68 : 0.32, 0);
+        camera.position.set(
+          Math.sin(garageAngle) * gDist,
+          isNarrow ? 1.82 : 1.75,
+          Math.cos(garageAngle) * gDist,
+        );
+        camera.lookAt(0, isNarrow ? 0.15 : 0.35, 0);
         renderer.render(scene, camera);
         return;
       }
@@ -2039,7 +2043,6 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
           r.speedMs = Math.max(0, r.speedMs + Math.sign(diff) * Math.min(Math.abs(diff), maxChange));
           r.distanceM += r.speedMs * dt;
 
-          // Keep rivals in visible battle range so all 3 cars stay easy to spot
           const relZ = THREE.MathUtils.clamp(g.distanceM - r.distanceM, -55, 22);
           r.rig.group.position.set(r.laneX, 0, relZ);
           r.rig.group.visible = true;
@@ -2323,7 +2326,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
       {/* GARAGE & MODIFICATION SHOP */}
       {screen === 'garage' && (
         <>
-          <div className="pointer-events-none absolute inset-x-0 top-[30%] z-10 flex -translate-y-1/2 items-center justify-between px-3 sm:top-[36%] sm:px-6">
+          <div className="pointer-events-none absolute inset-x-0 top-[24%] z-10 flex -translate-y-1/2 items-center justify-between px-3 sm:top-[36%] sm:px-6">
             <button type="button" onClick={() => cycleCar(-1)} className={`pointer-events-auto rounded-full border p-2.5 backdrop-blur-md hover:scale-110 sm:p-3 ${shellPanel}`}>
               <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
             </button>
@@ -2332,7 +2335,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             </button>
           </div>
 
-          <div className="pointer-events-none absolute right-0 bottom-0 left-0 z-20 flex flex-col gap-2 p-2.5 sm:gap-2.5 sm:p-5">
+          <div className="pointer-events-none absolute right-0 bottom-0 left-0 z-20 flex max-h-[54dvh] flex-col gap-1.5 overflow-y-auto p-2 sm:max-h-none sm:gap-2.5 sm:overflow-visible sm:p-5">
             <div className="pointer-events-auto mx-auto flex w-full max-w-5xl items-center justify-between gap-2">
               <div className="flex gap-1.5 overflow-x-auto pb-0.5">
                 {CARS.map((c) => (
@@ -2340,7 +2343,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
                     key={c.id}
                     type="button"
                     onClick={() => selectCarById(c.id)}
-                    className={`shrink-0 rounded-xl border px-2.5 py-1 text-[10px] font-bold backdrop-blur-md sm:px-3 sm:py-1.5 sm:text-[11px] ${
+                    className={`shrink-0 rounded-xl border px-2 py-1 text-[10px] font-bold backdrop-blur-md sm:px-3 sm:py-1.5 sm:text-[11px] ${
                       c.id === save.selectedCarId ? 'border-sky-400 bg-sky-500/30 text-white' : 'border-white/15 bg-slate-950/65 text-slate-300'
                     }`}
                   >
@@ -2353,38 +2356,38 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
                 <button
                   type="button"
                   onClick={() => setGarageTab('select')}
-                  className={`rounded-lg px-2.5 py-1 text-[10px] font-black sm:px-3 sm:text-[11px] ${garageTab === 'select' ? 'bg-sky-500 text-white' : 'text-slate-300'}`}
+                  className={`rounded-lg px-2 py-0.5 text-[10px] font-black sm:px-3 sm:py-1 sm:text-[11px] ${garageTab === 'select' ? 'bg-sky-500 text-white' : 'text-slate-300'}`}
                 >
                   SPECS
                 </button>
                 <button
                   type="button"
                   onClick={() => setGarageTab('mods')}
-                  className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] font-black sm:px-3 sm:text-[11px] ${garageTab === 'mods' ? 'bg-amber-500 text-slate-950' : 'text-slate-300'}`}
+                  className={`flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-black sm:px-3 sm:py-1 sm:text-[11px] ${garageTab === 'mods' ? 'bg-amber-500 text-slate-950' : 'text-slate-300'}`}
                 >
                   <Wrench className="h-3 w-3" /> MODS
                 </button>
               </div>
             </div>
 
-            <div className="pointer-events-auto mx-auto grid w-full max-w-5xl grid-cols-1 gap-2 sm:gap-3 lg:grid-cols-12">
-              <div className={`rounded-2xl border p-3 backdrop-blur-md sm:p-4 lg:col-span-6 ${shellPanel}`}>
+            <div className="pointer-events-auto mx-auto grid w-full max-w-5xl grid-cols-1 gap-1.5 sm:gap-3 lg:grid-cols-12">
+              <div className={`rounded-2xl border p-2.5 backdrop-blur-md sm:p-4 lg:col-span-6 ${shellPanel}`}>
                 {garageTab === 'select' ? (
                   <>
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <h2 className="text-base font-black sm:text-2xl">{selectedCar.name}</h2>
+                        <h2 className="text-sm font-black sm:text-2xl">{selectedCar.name}</h2>
                         <p className="text-[10px] opacity-75 sm:text-xs">{selectedCar.tagline}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => audioRef.current?.revBurst(selectedCar)}
-                        className="flex items-center gap-1 rounded-xl bg-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 sm:px-3 sm:py-1.5 sm:text-xs"
+                        className="flex items-center gap-1 rounded-xl bg-amber-500 px-2 py-1 text-[10px] font-extrabold text-slate-950 sm:px-3 sm:py-1.5 sm:text-xs"
                       >
                         <Flame className="h-3.5 w-3.5" /> REV
                       </button>
                     </div>
-                    <div className="mt-2 space-y-1 text-[11px] sm:mt-3 sm:space-y-1.5 sm:text-xs">
+                    <div className="mt-1.5 space-y-1 text-[10px] sm:mt-3 sm:space-y-1.5 sm:text-xs">
                       <div className="flex items-center gap-2">
                         <span className="w-14 opacity-75 sm:w-16">Top Spd</span>
                         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15 sm:h-2">
@@ -2400,7 +2403,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
                         <span className="w-16 text-right font-bold sm:w-20">Stage {selectedMods.engineStage}</span>
                       </div>
                     </div>
-                    <div className="mt-2 flex items-center gap-2 sm:mt-3">
+                    <div className="mt-1.5 flex items-center gap-2 sm:mt-3">
                       <span className="text-[10px] font-bold tracking-wider opacity-70">PAINT</span>
                       <div className="flex flex-wrap gap-1.5">
                         {selectedCar.colors.map((hex) => (
@@ -2490,20 +2493,20 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
                 )}
               </div>
 
-              <div className={`flex flex-col justify-between gap-2 rounded-2xl border p-3 backdrop-blur-md sm:gap-3 sm:p-4 lg:col-span-6 ${shellPanel}`}>
+              <div className={`flex flex-col justify-between gap-1.5 rounded-2xl border p-2.5 backdrop-blur-md sm:gap-3 sm:p-4 lg:col-span-6 ${shellPanel}`}>
                 <div>
-                  <div className="mb-1.5 text-[10px] font-bold tracking-wider uppercase opacity-70">Track • 3-Car Sprint</div>
+                  <div className="mb-1 text-[10px] font-bold tracking-wider uppercase opacity-70">Track • 3-Car Sprint</div>
                   <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
                     {MAPS.map((m) => (
                       <button
                         key={m.id}
                         type="button"
                         onClick={() => selectMap(m.id)}
-                        className={`rounded-xl border px-2 py-1.5 text-left sm:px-3 sm:py-2 ${
+                        className={`rounded-xl border px-2 py-1 text-left sm:px-3 sm:py-2 ${
                           save.selectedMapId === m.id ? `border-white bg-gradient-to-br ${m.accent} text-white` : 'border-white/15 bg-white/5'
                         }`}
                       >
-                        <div className="text-[11px] font-extrabold sm:text-xs">{m.name}</div>
+                        <div className="text-[10px] font-extrabold sm:text-xs">{m.name}</div>
                         <div className="hidden truncate text-[10px] opacity-85 sm:block">{m.desc}</div>
                       </button>
                     ))}
