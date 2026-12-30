@@ -123,7 +123,7 @@ export interface CarGamesProps {
   isAdmin?: boolean;
 }
 
-const SAVE_KEY = 'campus_plays_car_games_v14_3car';
+const SAVE_KEY = 'campus_plays_car_games_v15_3car';
 const RIVAL_LANES = [-2.9, 2.9] as const;
 const PLAYER_START_X = 0;
 const ROAD_WIDTH = 10.6;
@@ -1473,6 +1473,7 @@ interface RivalEntity {
   distanceM: number;
   speedMs: number;
   basePaceFactor: number;
+  phaseOffset: number;
 }
 
 export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesProps) {
@@ -1574,12 +1575,14 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
 
   const shiftGear = useCallback((dir: 1 | -1) => {
     if (screenRef.current !== 'race' || saveRef.current.gearMode !== 'manual') return;
+    audioRef.current?.unlock();
     const g = gameRef.current;
     const car = CARS.find((c) => c.id === saveRef.current.selectedCarId) ?? CARS[0];
     const nextGear = Math.max(1, Math.min(car.gears, g.gear + dir));
     if (nextGear !== g.gear) {
       g.gear = nextGear;
       audioRef.current?.triggerShiftPop();
+      setHud((prev) => ({ ...prev, gear: nextGear }));
     }
   }, []);
 
@@ -1872,18 +1875,19 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
         rig,
         name: rCar.name,
         laneX: RIVAL_LANES[idx],
-        distanceM: 0,
+        distanceM: idx === 0 ? 14 : 26,
         speedMs: 0,
-        basePaceFactor: idx === 0 ? 0.96 : 1.02,
+        basePaceFactor: idx === 0 ? 0.93 : 1.03,
+        phaseOffset: idx * 2.1,
       };
     });
 
     const resetWorld = () => {
-      rivalList.forEach((r) => {
-        r.distanceM = 0;
+      rivalList.forEach((r, idx) => {
+        r.distanceM = idx === 0 ? 14 : 26;
         r.speedMs = 0;
         r.rig.group.visible = true;
-        r.rig.group.position.set(r.laneX, 0, 0);
+        r.rig.group.position.set(r.laneX, 0, -r.distanceM);
       });
       finishArch.visible = false;
       startStrip.visible = true;
@@ -1968,9 +1972,9 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             audioRef.current?.playBeep(880, 0.25);
           }
           carRig.group.position.set(g.playerX, 0, 0);
-          rivalList.forEach((r) => {
+          rivalList.forEach((r, idx) => {
             r.rig.group.visible = true;
-            r.rig.group.position.set(r.laneX, 0, 0);
+            r.rig.group.position.set(r.laneX, 0, -(idx === 0 ? 14 : 26));
           });
           camera.fov = isNarrow ? 60 : 58;
           camera.updateProjectionMatrix();
@@ -1978,7 +1982,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
           camera.lookAt(0, 0.8, -10);
           if (now - lastHudUpdate > 80) {
             lastHudUpdate = now;
-            setHud((prev) => ({ ...prev, countdown: secCeil === 0 ? 0 : secCeil }));
+            setHud((prev) => ({ ...prev, countdown: secCeil === 0 ? 0 : secCeil, gear: g.gear }));
           }
           renderer.render(scene, camera);
           return;
@@ -2002,7 +2006,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
         } else if (gas || nitroActive) {
           const speedRatio = g.speedMs / Math.max(1, maxMs);
           const torque = isManual
-            ? Math.max(0.22, 1 - Math.pow(speedRatio, 2.2) * 0.78)
+            ? Math.max(0.24, 1 - Math.pow(speedRatio, 2.2) * 0.76)
             : Math.max(0.28, 1 - speedRatio * 0.62);
           g.speedMs = Math.min(maxMs, g.speedMs + stats.accelMs2 * torque * (nitroActive ? 1.5 : 1.0) * dt);
         } else {
@@ -2054,18 +2058,17 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
 
         let aheadCount = 0;
         for (const r of rivalList) {
-          const gap = r.distanceM - g.distanceM;
-          const desiredCruiseMs = (stats.topSpeedKmh / 3.6) * 0.88 * r.basePaceFactor;
-          const rubberAdjust =
-            gap > 16 ? -Math.min(18, (gap - 16) * 0.5) :
-            gap < -16 ? Math.min(20, (-gap - 16) * 0.55) : 0;
-          const targetSpeed = Math.max(22, desiredCruiseMs + rubberAdjust);
+          const wave = Math.sin(g.raceTimeSec * 0.55 + r.phaseOffset) * 2.2;
+          const desiredCruiseMs = (stats.topSpeedKmh / 3.6) * r.basePaceFactor + wave;
+          const targetSpeed = Math.max(18, desiredCruiseMs);
           const diff = targetSpeed - r.speedMs;
-          const maxChange = (diff > 0 ? 16.5 : 11.5) * dt;
+          const maxChange = (diff > 0 ? 15.0 : 10.5) * dt;
           r.speedMs = Math.max(0, r.speedMs + Math.sign(diff) * Math.min(Math.abs(diff), maxChange));
           r.distanceM += r.speedMs * dt;
 
-          const relZ = THREE.MathUtils.clamp(g.distanceM - r.distanceM, -55, 22);
+          // Keep visual separation between rival 0 and rival 1 so they never stack on the same Z
+          const rawDelta = g.distanceM - r.distanceM;
+          const relZ = THREE.MathUtils.clamp(rawDelta, -95, 22);
           r.rig.group.position.set(r.laneX, 0, relZ);
           r.rig.group.visible = true;
           const rSpin = (r.speedMs * dt) / 0.35;
@@ -2207,7 +2210,12 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
   };
 
   const toggleGearMode = () => {
-    const next: SaveData = { ...save, gearMode: save.gearMode === 'auto' ? 'manual' : 'auto' };
+    const nextGearMode: GearMode = save.gearMode === 'auto' ? 'manual' : 'auto';
+    if (nextGearMode === 'manual') {
+      gameRef.current.gear = 1;
+      setHud((prev) => ({ ...prev, gear: 1 }));
+    }
+    const next: SaveData = { ...save, gearMode: nextGearMode };
     setSave(next);
     persistSave(next);
   };
@@ -2228,12 +2236,6 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
 
   const selectMap = (mapId: MapId) => {
     const next: SaveData = { ...save, selectedMapId: mapId };
-    setSave(next);
-    persistSave(next);
-  };
-
-  const pickColor = (hex: string) => {
-    const next: SaveData = { ...save, colorByCar: { ...save.colorByCar, [selectedCar.id]: hex } };
     setSave(next);
     persistSave(next);
   };
@@ -2279,7 +2281,6 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
     <div className="relative mx-auto h-[calc(100dvh-140px)] min-h-[500px] w-full max-w-5xl overflow-hidden rounded-2xl border border-white/15 bg-slate-950 font-sans select-none">
       <div ref={mountRef} className="absolute inset-0 h-full w-full" />
 
-      {/* MOTORSPORT LOADING OVERLAY */}
       {!isSceneReady && (
         <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-slate-950 px-6 text-white">
           <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-slate-900/90 p-6 text-center shadow-2xl backdrop-blur-md">
@@ -2307,7 +2308,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
         </div>
       )}
 
-      {/* Clean Top Bar */}
+      {/* Top Bar */}
       <div className="pointer-events-none absolute top-0 right-0 left-0 z-20 flex items-center justify-between gap-2 p-2.5 sm:p-4">
         <div className="pointer-events-auto flex items-center gap-1.5">
           {screen === 'garage' && onBack && (
@@ -2375,7 +2376,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
         </div>
       </div>
 
-      {/* GARAGE & MODIFICATION SHOP */}
+      {/* GARAGE */}
       {screen === 'garage' && (
         <>
           <div className="pointer-events-none absolute inset-x-0 top-[24%] z-10 flex -translate-y-1/2 items-center justify-between px-3 sm:top-[36%] sm:px-6">
@@ -2462,7 +2463,11 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
                           <button
                             key={hex}
                             type="button"
-                            onClick={() => pickColor(hex)}
+                            onClick={() => {
+                              const next: SaveData = { ...save, colorByCar: { ...save.colorByCar, [selectedCar.id]: hex } };
+                              setSave(next);
+                              persistSave(next);
+                            }}
                             className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${selectedColor === hex ? 'scale-110 border-white' : 'border-white/25'}`}
                             style={{ backgroundColor: hex }}
                           >
@@ -2634,20 +2639,22 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             </div>
           </div>
 
-          {/* MOBILE: Manual Gear (+G / -G) separated above right controls */}
+          {/* MOBILE: Manual Gear (-G / +G) clean bar above right pedals */}
           {save.gearMode === 'manual' && (
-            <div className="pointer-events-auto absolute right-3 bottom-28 z-20 flex gap-1.5 lg:hidden">
+            <div className="pointer-events-auto absolute right-3 bottom-24 z-20 flex items-center gap-1.5 lg:hidden">
               <button
                 type="button"
-                onPointerDown={(e) => { e.preventDefault(); shiftGear(-1); }}
-                className="flex h-9 w-11 items-center justify-center rounded-xl border border-sky-400/50 bg-slate-950/85 text-xs font-black text-sky-200 backdrop-blur-md active:scale-95"
+                onClick={() => shiftGear(-1)}
+                style={{ touchAction: 'manipulation' }}
+                className="flex h-8 w-10 items-center justify-center rounded-lg border border-sky-400/60 bg-slate-950/90 text-[11px] font-black text-sky-200 shadow-lg active:scale-95"
               >
                 -G
               </button>
               <button
                 type="button"
-                onPointerDown={(e) => { e.preventDefault(); shiftGear(1); }}
-                className="flex h-9 w-11 items-center justify-center rounded-xl border border-sky-400/50 bg-slate-950/85 text-xs font-black text-sky-200 backdrop-blur-md active:scale-95"
+                onClick={() => shiftGear(1)}
+                style={{ touchAction: 'manipulation' }}
+                className="flex h-8 w-10 items-center justify-center rounded-lg border border-sky-400/60 bg-slate-950/90 text-[11px] font-black text-sky-200 shadow-lg active:scale-95"
               >
                 +G
               </button>
@@ -2659,7 +2666,8 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             <button
               type="button"
               {...bindTouch('left')}
-              className="flex h-16 w-16 touch-none items-center justify-center rounded-2xl border border-white/25 bg-slate-950/75 text-white shadow-xl backdrop-blur-md active:scale-95 active:bg-sky-500/40"
+              style={{ touchAction: 'none' }}
+              className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/25 bg-slate-950/75 text-white shadow-xl backdrop-blur-md active:scale-95 active:bg-sky-500/40"
               aria-label="Steer Left"
             >
               <ChevronLeft className="h-9 w-9" />
@@ -2667,7 +2675,8 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             <button
               type="button"
               {...bindTouch('right')}
-              className="flex h-16 w-16 touch-none items-center justify-center rounded-2xl border border-white/25 bg-slate-950/75 text-white shadow-xl backdrop-blur-md active:scale-95 active:bg-sky-500/40"
+              style={{ touchAction: 'none' }}
+              className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/25 bg-slate-950/75 text-white shadow-xl backdrop-blur-md active:scale-95 active:bg-sky-500/40"
               aria-label="Steer Right"
             >
               <ChevronRight className="h-9 w-9" />
@@ -2679,6 +2688,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             <button
               type="button"
               {...bindTouch('nitro')}
+              style={{ touchAction: 'none' }}
               className="flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-400/60 bg-sky-500/35 text-sky-100 active:scale-95"
               aria-label="Nitro"
             >
@@ -2687,6 +2697,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             <button
               type="button"
               {...bindTouch('down')}
+              style={{ touchAction: 'none' }}
               className="flex h-14 w-12 flex-col items-center justify-center rounded-xl border border-rose-400/60 bg-rose-600/40 text-white active:scale-95"
             >
               <ArrowDown className="h-4 w-4" />
@@ -2695,6 +2706,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             <button
               type="button"
               {...bindTouch('up')}
+              style={{ touchAction: 'none' }}
               className="flex h-20 w-14 flex-col items-center justify-center rounded-xl border border-emerald-400/70 bg-emerald-600/50 text-white active:scale-95"
             >
               <ArrowUp className="h-5 w-5" />
