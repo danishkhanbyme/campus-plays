@@ -1,4 +1,4 @@
-  import {
+import {
   useCallback,
   useEffect,
   useRef,
@@ -542,9 +542,6 @@ function persistSave(data: SaveData) {
   } catch {}
 }
 
-// ============================================================================
-// AUDIO ENGINE
-// ============================================================================
 class CarAudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -738,9 +735,6 @@ class CarAudioEngine {
   }
 }
 
-// ============================================================================
-// PROCEDURAL TEXTURES
-// ============================================================================
 function createCarbonTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 64;
@@ -937,9 +931,6 @@ function createEnvRenderTarget(renderer: THREE.WebGLRenderer, preset: MapPreset)
   return rt;
 }
 
-// ============================================================================
-// SCULPTED REALISTIC 3D CAR BUILDER (ExtrudeGeometry + Curves + Arches)
-// ============================================================================
 function applyCarSculpting(
   geo: THREE.BufferGeometry,
   baseY: number,
@@ -1125,7 +1116,6 @@ function buildPlayerCar(
     emissiveIntensity: 2.5,
   });
 
-  // Sculpted side profile with wheel arches
   const sinA = THREE.MathUtils.clamp((wheelR - car.skirtY) / archR, 0.05, 0.45);
   const archAngle = Math.asin(sinA);
   const bodyShape = new THREE.Shape();
@@ -1165,7 +1155,6 @@ function buildPlayerCar(
   );
   chassis.add(new THREE.Mesh(bodyGeo, paintMat));
 
-  // Inner wheel well liners
   const wellMat = new THREE.MeshStandardMaterial({ color: 0x06080c, roughness: 0.98 });
   for (const wz of [frontWheelZ, rearWheelZ]) {
     const liner = new THREE.Mesh(
@@ -1177,7 +1166,6 @@ function buildPlayerCar(
     chassis.add(liner);
   }
 
-  // Sculpted curved cabin
   const cabFrontX = halfL * car.cabinFrontRatio;
   const cabRearX = halfL * car.cabinRearRatio;
   const cabBaseY = car.beltY - 0.08;
@@ -1500,6 +1488,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
   const [garageTab, setGarageTab] = useState<'select' | 'mods'>('select');
   const [muted, setMuted] = useState(false);
   const [camMode, setCamMode] = useState<0 | 1 | 2>(0);
+  const [isPortraitMobile, setIsPortraitMobile] = useState(false);
   const [finishResult, setFinishResult] = useState({ position: 1, timeSec: 0, topSpeed: 0 });
   const [hud, setHud] = useState<HudState>({
     speedKmh: 0,
@@ -1557,6 +1546,28 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
     right: false,
     nitro: false,
   });
+
+  // Auto-detect mobile portrait & request landscape lock
+  useEffect(() => {
+    const checkOrientation = () => {
+      const mobile = window.innerWidth <= 920;
+      const portrait = window.innerHeight > window.innerWidth;
+      setIsPortraitMobile(mobile && portrait);
+    };
+    checkOrientation();
+    window.addEventListener('resize', checkOrientation);
+    window.addEventListener('orientationchange', checkOrientation);
+
+    const so = window.screen?.orientation as (ScreenOrientation & { lock?: (o: string) => Promise<void> }) | undefined;
+    if (so?.lock) {
+      so.lock('landscape').catch(() => {});
+    }
+
+    return () => {
+      window.removeEventListener('resize', checkOrientation);
+      window.removeEventListener('orientationchange', checkOrientation);
+    };
+  }, []);
 
   const clearAllInputs = useCallback(() => {
     keysRef.current.up = false;
@@ -1668,6 +1679,8 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
   const startRace = useCallback(() => {
     audioRef.current?.unlock();
     audioRef.current?.applyCar(CARS.find((c) => c.id === saveRef.current.selectedCarId) ?? CARS[0]);
+    const so = window.screen?.orientation as (ScreenOrientation & { lock?: (o: string) => Promise<void> }) | undefined;
+    if (so?.lock) so.lock('landscape').catch(() => {});
     resetRun();
     setScreen('race');
   }, [resetRun]);
@@ -2252,19 +2265,32 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
   const arcOffset = arcTotal - arcTotal * rpmClamped;
 
   return (
-    <div className="relative h-screen w-full overflow-hidden select-none bg-slate-950 font-sans">
+    <div className="relative h-[100dvh] w-full overflow-hidden select-none bg-slate-950 font-sans">
       <div ref={mountRef} className="absolute inset-0 h-full w-full" />
 
+      {/* Rotate Phone Prompt for Portrait Mobile */}
+      {isPortraitMobile && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/95 p-6 text-center text-white backdrop-blur-md">
+          <div className="mb-4 flex h-16 w-16 animate-bounce items-center justify-center rounded-2xl border border-sky-400/40 bg-sky-500/20 text-3xl">
+            📱
+          </div>
+          <h3 className="text-xl font-black tracking-wide">ROTATE YOUR PHONE</h3>
+          <p className="mt-2 max-w-xs text-xs text-slate-300">
+            Best steering &amp; wide racing view-er jonno phone-ta landscape (adata) ghuriye nao!
+          </p>
+        </div>
+      )}
+
       {/* Top Bar */}
-      <div className="pointer-events-none absolute top-0 right-0 left-0 z-20 flex items-center justify-between p-4">
+      <div className="pointer-events-none absolute top-0 right-0 left-0 z-20 flex items-center justify-between p-3 sm:p-4">
         <div className="pointer-events-auto flex items-center gap-2">
           {screen === 'garage' && onBack && (
-            <button type="button" onClick={onBack} className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold backdrop-blur-md ${shellPanel}`}>
+            <button type="button" onClick={onBack} className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold backdrop-blur-md sm:py-2 sm:text-sm ${shellPanel}`}>
               <ChevronLeft className="h-4 w-4" /> Back
             </button>
           )}
           {adminAccess && (
-            <div className="flex items-center gap-1 rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-2 text-[11px] font-black text-emerald-300 backdrop-blur-md">
+            <div className="flex items-center gap-1 rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-2 py-1.5 text-[10px] font-black text-emerald-300 backdrop-blur-md sm:px-2.5 sm:py-2 sm:text-[11px]">
               <ShieldCheck className="h-3.5 w-3.5" /> ALL 9 CARS
             </div>
           )}
@@ -2277,25 +2303,25 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
           )}
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2">
+        <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={toggleGearMode}
-            className="flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/20 px-3 py-2 text-xs font-black tracking-wide text-sky-200 backdrop-blur-md hover:bg-sky-500/30"
+            className="flex items-center gap-1 rounded-xl border border-sky-400/40 bg-sky-500/20 px-2.5 py-1.5 text-[10px] font-black tracking-wide text-sky-200 backdrop-blur-md hover:bg-sky-500/30 sm:px-3 sm:py-2 sm:text-xs"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" /> {save.gearMode === 'auto' ? 'AUTO GEAR' : 'MANUAL (Q/E)'}
+            <SlidersHorizontal className="h-3.5 w-3.5" /> {save.gearMode === 'auto' ? 'AUTO' : 'MANUAL'}
           </button>
           {screen === 'race' && (
             <>
-              <button type="button" onClick={() => setCamMode((p) => (((p + 1) % 3) as 0 | 1 | 2))} className={`rounded-xl border p-2.5 backdrop-blur-md ${shellPanel}`}>
+              <button type="button" onClick={() => setCamMode((p) => (((p + 1) % 3) as 0 | 1 | 2))} className={`rounded-xl border p-2 backdrop-blur-md sm:p-2.5 ${shellPanel}`}>
                 <Camera className="h-4 w-4" />
               </button>
-              <button type="button" onClick={() => { clearAllInputs(); setScreen('paused'); }} className={`rounded-xl border p-2.5 backdrop-blur-md ${shellPanel}`}>
+              <button type="button" onClick={() => { clearAllInputs(); setScreen('paused'); }} className={`rounded-xl border p-2 backdrop-blur-md sm:p-2.5 ${shellPanel}`}>
                 <Pause className="h-4 w-4" />
               </button>
             </>
           )}
-          <button type="button" onClick={() => setMuted((m) => !m)} className={`rounded-xl border p-2.5 backdrop-blur-md ${shellPanel}`}>
+          <button type="button" onClick={() => setMuted((m) => !m)} className={`rounded-xl border p-2 backdrop-blur-md sm:p-2.5 ${shellPanel}`}>
             {muted ? <VolumeX className="h-4 w-4 text-rose-400" /> : <Volume2 className="h-4 w-4" />}
           </button>
         </div>
@@ -2304,16 +2330,16 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
       {/* GARAGE & MODIFICATION SHOP */}
       {screen === 'garage' && (
         <>
-          <div className="pointer-events-none absolute inset-x-0 top-[40%] z-10 flex -translate-y-1/2 items-center justify-between px-3 sm:px-6">
-            <button type="button" onClick={() => cycleCar(-1)} className={`pointer-events-auto rounded-full border p-3 backdrop-blur-md hover:scale-110 ${shellPanel}`}>
-              <ChevronLeft className="h-6 w-6" />
+          <div className="pointer-events-none absolute inset-x-0 top-[36%] z-10 flex -translate-y-1/2 items-center justify-between px-3 sm:px-6">
+            <button type="button" onClick={() => cycleCar(-1)} className={`pointer-events-auto rounded-full border p-2.5 backdrop-blur-md hover:scale-110 sm:p-3 ${shellPanel}`}>
+              <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
             </button>
-            <button type="button" onClick={() => cycleCar(1)} className={`pointer-events-auto rounded-full border p-3 backdrop-blur-md hover:scale-110 ${shellPanel}`}>
-              <ChevronRight className="h-6 w-6" />
+            <button type="button" onClick={() => cycleCar(1)} className={`pointer-events-auto rounded-full border p-2.5 backdrop-blur-md hover:scale-110 sm:p-3 ${shellPanel}`}>
+              <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
             </button>
           </div>
 
-          <div className="pointer-events-none absolute right-0 bottom-0 left-0 z-20 flex flex-col gap-2.5 p-3 sm:p-5">
+          <div className="pointer-events-none absolute right-0 bottom-0 left-0 z-20 flex flex-col gap-2 p-2.5 sm:gap-2.5 sm:p-5">
             <div className="pointer-events-auto mx-auto flex w-full max-w-5xl items-center justify-between gap-2">
               <div className="flex gap-1.5 overflow-x-auto pb-0.5">
                 {CARS.map((c) => (
@@ -2321,7 +2347,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
                     key={c.id}
                     type="button"
                     onClick={() => selectCarById(c.id)}
-                    className={`shrink-0 rounded-xl border px-3 py-1.5 text-[11px] font-bold backdrop-blur-md ${
+                    className={`shrink-0 rounded-xl border px-2.5 py-1 text-[10px] font-bold backdrop-blur-md sm:px-3 sm:py-1.5 sm:text-[11px] ${
                       c.id === save.selectedCarId ? 'border-sky-400 bg-sky-500/30 text-white' : 'border-white/15 bg-slate-950/65 text-slate-300'
                     }`}
                   >
@@ -2334,54 +2360,54 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
                 <button
                   type="button"
                   onClick={() => setGarageTab('select')}
-                  className={`rounded-lg px-3 py-1 text-[11px] font-black ${garageTab === 'select' ? 'bg-sky-500 text-white' : 'text-slate-300'}`}
+                  className={`rounded-lg px-2.5 py-1 text-[10px] font-black sm:px-3 sm:text-[11px] ${garageTab === 'select' ? 'bg-sky-500 text-white' : 'text-slate-300'}`}
                 >
                   SPECS
                 </button>
                 <button
                   type="button"
                   onClick={() => setGarageTab('mods')}
-                  className={`flex items-center gap-1 rounded-lg px-3 py-1 text-[11px] font-black ${garageTab === 'mods' ? 'bg-amber-500 text-slate-950' : 'text-slate-300'}`}
+                  className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] font-black sm:px-3 sm:text-[11px] ${garageTab === 'mods' ? 'bg-amber-500 text-slate-950' : 'text-slate-300'}`}
                 >
                   <Wrench className="h-3 w-3" /> MODS
                 </button>
               </div>
             </div>
 
-            <div className="pointer-events-auto mx-auto grid w-full max-w-5xl grid-cols-1 gap-3 lg:grid-cols-12">
-              <div className={`rounded-2xl border p-4 backdrop-blur-md lg:col-span-6 ${shellPanel}`}>
+            <div className="pointer-events-auto mx-auto grid w-full max-w-5xl grid-cols-1 gap-2 sm:gap-3 lg:grid-cols-12">
+              <div className={`rounded-2xl border p-3 backdrop-blur-md sm:p-4 lg:col-span-6 ${shellPanel}`}>
                 {garageTab === 'select' ? (
                   <>
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <h2 className="text-xl font-black sm:text-2xl">{selectedCar.name}</h2>
-                        <p className="text-xs opacity-75">{selectedCar.tagline}</p>
+                        <h2 className="text-base font-black sm:text-2xl">{selectedCar.name}</h2>
+                        <p className="text-[10px] opacity-75 sm:text-xs">{selectedCar.tagline}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => audioRef.current?.revBurst(selectedCar)}
-                        className="flex items-center gap-1.5 rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-extrabold text-slate-950"
+                        className="flex items-center gap-1 rounded-xl bg-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 sm:px-3 sm:py-1.5 sm:text-xs"
                       >
                         <Flame className="h-3.5 w-3.5" /> REV
                       </button>
                     </div>
-                    <div className="mt-3 space-y-1.5 text-xs">
+                    <div className="mt-2 space-y-1 text-[11px] sm:mt-3 sm:space-y-1.5 sm:text-xs">
                       <div className="flex items-center gap-2">
-                        <span className="w-16 opacity-75">Top Spd</span>
-                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/15">
+                        <span className="w-14 opacity-75 sm:w-16">Top Spd</span>
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15 sm:h-2">
                           <div className="h-full rounded-full bg-sky-400" style={{ width: `${Math.min(100, (effectiveStats.topSpeedKmh / 500) * 100)}%` }} />
                         </div>
-                        <span className="w-20 text-right font-bold">{effectiveStats.topSpeedKmh} km/h</span>
+                        <span className="w-16 text-right font-bold sm:w-20">{effectiveStats.topSpeedKmh} km/h</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="w-16 opacity-75">Accel</span>
-                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/15">
+                        <span className="w-14 opacity-75 sm:w-16">Accel</span>
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15 sm:h-2">
                           <div className="h-full rounded-full bg-emerald-400" style={{ width: `${Math.min(100, (effectiveStats.accelMs2 / 31) * 100)}%` }} />
                         </div>
-                        <span className="w-20 text-right font-bold">Stage {selectedMods.engineStage}</span>
+                        <span className="w-16 text-right font-bold sm:w-20">Stage {selectedMods.engineStage}</span>
                       </div>
                     </div>
-                    <div className="mt-3 flex items-center gap-2">
+                    <div className="mt-2 flex items-center gap-2 sm:mt-3">
                       <span className="text-[10px] font-bold tracking-wider opacity-70">PAINT</span>
                       <div className="flex flex-wrap gap-1.5">
                         {selectedCar.colors.map((hex) => (
@@ -2399,16 +2425,16 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
                     </div>
                   </>
                 ) : (
-                  <div className="space-y-2.5 text-xs">
+                  <div className="space-y-2 text-[11px] sm:text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold tracking-wider text-amber-400 uppercase">ENGINE TUNE</span>
+                      <span className="font-bold tracking-wider text-amber-400 uppercase">ENGINE</span>
                       <div className="flex gap-1">
                         {([0, 1, 2, 3] as const).map((st) => (
                           <button
                             key={st}
                             type="button"
                             onClick={() => updateMod({ engineStage: st })}
-                            className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
+                            className={`rounded-lg border px-2 py-0.5 text-[10px] font-bold sm:px-2.5 sm:py-1 sm:text-[11px] ${
                               selectedMods.engineStage === st ? 'border-amber-400 bg-amber-500 text-slate-950' : 'border-white/15 bg-white/5'
                             }`}
                           >
@@ -2425,7 +2451,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
                             key={sp}
                             type="button"
                             onClick={() => updateMod({ spoiler: sp })}
-                            className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase ${
+                            className={`rounded-lg border px-2 py-0.5 text-[10px] font-bold uppercase sm:px-2.5 sm:py-1 sm:text-[11px] ${
                               selectedMods.spoiler === sp ? 'border-sky-400 bg-sky-500 text-white' : 'border-white/15 bg-white/5'
                             }`}
                           >
@@ -2442,7 +2468,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
                             key={r.name}
                             type="button"
                             onClick={() => updateMod({ rimColor: r.hex })}
-                            className={`h-6 w-6 rounded-full border-2 ${selectedMods.rimColor === r.hex ? 'scale-110 border-white' : 'border-white/25'}`}
+                            className={`h-5 w-5 rounded-full border-2 sm:h-6 sm:w-6 ${selectedMods.rimColor === r.hex ? 'scale-110 border-white' : 'border-white/25'}`}
                             style={{ backgroundColor: r.css }}
                             title={r.name}
                           />
@@ -2450,14 +2476,14 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
                       </div>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="font-bold tracking-wider text-fuchsia-400 uppercase">UNDERGLOW</span>
-                      <div className="flex gap-1.5">
+                      <span className="font-bold tracking-wider text-fuchsia-400 uppercase">GLOW</span>
+                      <div className="flex gap-1">
                         {UNDERGLOW_OPTIONS.map((u) => (
                           <button
                             key={u.id}
                             type="button"
                             onClick={() => updateMod({ underglow: u.id })}
-                            className={`rounded-lg border px-2 py-1 text-[10px] font-bold ${
+                            className={`rounded-lg border px-1.5 py-0.5 text-[10px] font-bold sm:px-2 sm:py-1 ${
                               selectedMods.underglow === u.id ? 'border-white text-white' : 'border-white/15 text-slate-300'
                             }`}
                             style={{ backgroundColor: selectedMods.underglow === u.id ? u.css : 'rgba(255,255,255,0.06)' }}
@@ -2471,33 +2497,33 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
                 )}
               </div>
 
-              <div className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 backdrop-blur-md lg:col-span-6 ${shellPanel}`}>
+              <div className={`flex flex-col justify-between gap-2 rounded-2xl border p-3 backdrop-blur-md sm:gap-3 sm:p-4 lg:col-span-6 ${shellPanel}`}>
                 <div>
-                  <div className="mb-2 text-[10px] font-bold tracking-wider uppercase opacity-70">Track • No Traffic • Close 4-Car Sprint</div>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div className="mb-1.5 text-[10px] font-bold tracking-wider uppercase opacity-70">Track • No Traffic • 4-Car Sprint</div>
+                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
                     {MAPS.map((m) => (
                       <button
                         key={m.id}
                         type="button"
                         onClick={() => selectMap(m.id)}
-                        className={`rounded-xl border px-3 py-2 text-left ${
+                        className={`rounded-xl border px-2 py-1.5 text-left sm:px-3 sm:py-2 ${
                           save.selectedMapId === m.id ? `border-white bg-gradient-to-br ${m.accent} text-white` : 'border-white/15 bg-white/5'
                         }`}
                       >
-                        <div className="text-xs font-extrabold">{m.name}</div>
-                        <div className="truncate text-[10px] opacity-85">{m.desc}</div>
+                        <div className="text-[11px] font-extrabold sm:text-xs">{m.name}</div>
+                        <div className="hidden truncate text-[10px] opacity-85 sm:block">{m.desc}</div>
                       </button>
                     ))}
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="text-[11px] opacity-75">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="hidden text-[11px] opacity-75 sm:block">
                     <b>W/S</b> Gas/Brake • <b>A/D</b> Steer • <b>Shift</b> Nitro • <b>Q/E</b> Gear
                   </div>
                   <button
                     type="button"
                     onClick={startRace}
-                    className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 px-8 py-2.5 text-sm font-black text-white shadow-lg hover:brightness-110"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 px-8 py-2 text-xs font-black text-white shadow-lg hover:brightness-110 sm:w-auto sm:py-2.5 sm:text-sm"
                   >
                     <Play className="h-4 w-4 fill-current" /> START RACE
                   </button>
@@ -2511,39 +2537,40 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
       {/* RACE HUD */}
       {screen === 'race' && (
         <>
-          <div className="pointer-events-none absolute top-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-4 rounded-2xl border border-white/15 bg-slate-950/75 px-5 py-2 text-white backdrop-blur-md">
+          <div className="pointer-events-none absolute top-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-white/15 bg-slate-950/75 px-4 py-1.5 text-white backdrop-blur-md sm:top-4 sm:gap-4 sm:px-5 sm:py-2">
             <div className="text-center">
-              <div className="text-[10px] font-bold tracking-wider text-sky-400">POS</div>
-              <div className="text-lg font-black tabular-nums">
+              <div className="text-[9px] font-bold tracking-wider text-sky-400 sm:text-[10px]">POS</div>
+              <div className="text-sm font-black tabular-nums sm:text-lg">
                 {hud.position}
-                <span className="text-xs text-slate-400">/{hud.totalRacers}</span>
+                <span className="text-[10px] text-slate-400 sm:text-xs">/{hud.totalRacers}</span>
               </div>
             </div>
-            <div className="h-7 w-px bg-white/15" />
+            <div className="h-6 w-px bg-white/15 sm:h-7" />
             <div className="text-center">
-              <div className="text-[10px] font-bold tracking-wider text-slate-400">TO FINISH</div>
-              <div className="text-lg font-black tabular-nums">
+              <div className="text-[9px] font-bold tracking-wider text-slate-400 sm:text-[10px]">LEFT</div>
+              <div className="text-sm font-black tabular-nums sm:text-lg">
                 {Math.max(0, (RACE_DISTANCE_M - hud.distanceM) / 1000).toFixed(2)} km
               </div>
             </div>
-            <div className="h-7 w-px bg-white/15" />
+            <div className="h-6 w-px bg-white/15 sm:h-7" />
             <div className="text-center">
-              <div className="text-[10px] font-bold tracking-wider text-emerald-400">TIME</div>
-              <div className="text-lg font-black tabular-nums">{hud.raceTimeSec.toFixed(1)}s</div>
+              <div className="text-[9px] font-bold tracking-wider text-emerald-400 sm:text-[10px]">TIME</div>
+              <div className="text-sm font-black tabular-nums sm:text-lg">{hud.raceTimeSec.toFixed(1)}s</div>
             </div>
           </div>
 
           {hud.countdown > 0 && (
             <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-              <div className="animate-pulse text-8xl font-black text-amber-400 drop-shadow-[0_0_25px_rgba(251,191,36,0.7)]">
+              <div className="animate-pulse text-7xl font-black text-amber-400 drop-shadow-[0_0_25px_rgba(251,191,36,0.7)] sm:text-8xl">
                 {hud.countdown}
               </div>
             </div>
           )}
 
-          <div className="pointer-events-auto absolute right-4 bottom-4 z-10 w-56 rounded-2xl border border-white/15 bg-slate-950/80 p-3 text-white backdrop-blur-md">
-            <div className="relative flex items-center justify-between gap-2">
-              <svg viewBox="0 0 120 72" className="h-16 w-28 overflow-visible">
+          {/* Speedometer (Compact on mobile top-right under buttons, bottom-right on desktop) */}
+          <div className="pointer-events-auto absolute top-14 right-3 z-10 w-40 rounded-2xl border border-white/15 bg-slate-950/75 p-2 text-white backdrop-blur-md md:top-auto md:right-4 md:bottom-4 md:w-56 md:p-3">
+            <div className="relative flex items-center justify-between gap-1.5 md:gap-2">
+              <svg viewBox="0 0 120 72" className="h-12 w-20 overflow-visible md:h-16 md:w-28">
                 <path d="M 10 62 A 52 52 0 0 1 110 62" fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="9" strokeLinecap="round" />
                 <path
                   d="M 10 62 A 52 52 0 0 1 110 62"
@@ -2563,46 +2590,68 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
               </svg>
               <div className="flex flex-col items-center gap-1">
                 {save.gearMode === 'manual' && (
-                  <button type="button" onClick={() => shiftGear(1)} className="rounded bg-white/15 px-2 py-0.5 text-[10px] font-black hover:bg-white/25">
+                  <button type="button" onClick={() => shiftGear(1)} className="rounded bg-white/15 px-1.5 py-0.5 text-[9px] font-black hover:bg-white/25 md:px-2 md:text-[10px]">
                     ▲ E
                   </button>
                 )}
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/20 text-xl font-black text-sky-300">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/20 text-base font-black text-sky-300 md:h-10 md:w-10 md:text-xl">
                   {hud.gear}
                 </div>
                 {save.gearMode === 'manual' && (
-                  <button type="button" onClick={() => shiftGear(-1)} className="rounded bg-white/15 px-2 py-0.5 text-[10px] font-black hover:bg-white/25">
+                  <button type="button" onClick={() => shiftGear(-1)} className="rounded bg-white/15 px-1.5 py-0.5 text-[9px] font-black hover:bg-white/25 md:px-2 md:text-[10px]">
                     ▼ Q
                   </button>
                 )}
               </div>
             </div>
-            <div className="mt-2 flex items-center gap-2">
-              <Zap className={`h-3.5 w-3.5 ${hud.nitroActive ? 'text-sky-300' : 'text-slate-400'}`} />
-              <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/15">
+            <div className="mt-1.5 flex items-center gap-1.5 md:mt-2 md:gap-2">
+              <Zap className={`h-3 w-3 md:h-3.5 md:w-3.5 ${hud.nitroActive ? 'text-sky-300' : 'text-slate-400'}`} />
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15 md:h-2">
                 <div className="h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-400" style={{ width: `${hud.nitro}%` }} />
               </div>
-              <span className="w-8 text-right text-[10px] font-bold tabular-nums">{hud.nitro}%</span>
+              <span className="w-7 text-right text-[9px] font-bold tabular-nums md:w-8 md:text-[10px]">{hud.nitro}%</span>
             </div>
           </div>
 
-          <div className="pointer-events-auto absolute bottom-4 left-4 z-20 flex items-center gap-2 sm:hidden">
-            <button type="button" {...bindTouch('left')} className="rounded-2xl border border-white/20 bg-slate-950/70 p-4 text-white backdrop-blur-md">
-              <ArrowLeft className="h-6 w-6" />
+          {/* Clean Mobile Touch Controls (Landscape Ready) */}
+          <div className="pointer-events-auto fixed bottom-4 left-4 z-20 flex items-center gap-3 md:hidden">
+            <button
+              type="button"
+              {...bindTouch('left')}
+              className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/25 bg-slate-950/70 text-white active:scale-95 active:bg-sky-500/40"
+            >
+              <ArrowLeft className="h-8 w-8" />
             </button>
-            <button type="button" {...bindTouch('right')} className="rounded-2xl border border-white/20 bg-slate-950/70 p-4 text-white backdrop-blur-md">
-              <ArrowRight className="h-6 w-6" />
+            <button
+              type="button"
+              {...bindTouch('right')}
+              className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/25 bg-slate-950/70 text-white active:scale-95 active:bg-sky-500/40"
+            >
+              <ArrowRight className="h-8 w-8" />
             </button>
           </div>
-          <div className="pointer-events-auto absolute right-4 bottom-36 z-20 flex items-center gap-2 sm:hidden">
-            <button type="button" {...bindTouch('nitro')} className="rounded-2xl border border-sky-400/50 bg-sky-500/30 p-3.5 text-sky-200">
-              <Zap className="h-5 w-5" />
+
+          <div className="pointer-events-auto fixed right-4 bottom-4 z-20 flex items-end gap-2.5 md:hidden">
+            <button
+              type="button"
+              {...bindTouch('nitro')}
+              className="flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-400/50 bg-sky-500/30 text-sky-200 active:scale-95 active:bg-sky-500/60"
+            >
+              <Zap className="h-6 w-6" />
             </button>
-            <button type="button" {...bindTouch('down')} className="rounded-2xl border border-rose-400/40 bg-rose-600/30 p-3.5 text-white">
-              <ArrowDown className="h-5 w-5" />
+            <button
+              type="button"
+              {...bindTouch('down')}
+              className="flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-400/50 bg-rose-600/35 text-white active:scale-95 active:bg-rose-600/70"
+            >
+              <ArrowDown className="h-6 w-6" />
             </button>
-            <button type="button" {...bindTouch('up')} className="rounded-2xl border border-emerald-400/40 bg-emerald-600/40 p-3.5 text-white">
-              <ArrowUp className="h-5 w-5" />
+            <button
+              type="button"
+              {...bindTouch('up')}
+              className="flex h-20 w-16 items-center justify-center rounded-2xl border border-emerald-400/60 bg-emerald-600/45 text-white active:scale-95 active:bg-emerald-500/75"
+            >
+              <ArrowUp className="h-8 w-8" />
             </button>
           </div>
         </>
@@ -2653,7 +2702,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
                 <RotateCcw className="h-4 w-4" /> RACE AGAIN
               </button>
               <button type="button" onClick={handleBackToGarage} className="rounded-xl border border-white/15 py-3 text-sm font-bold text-slate-300">
-                GARAGE & MODS
+                GARAGE &amp; MODS
               </button>
             </div>
           </div>
