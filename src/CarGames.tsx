@@ -123,7 +123,7 @@ export interface CarGamesProps {
   isAdmin?: boolean;
 }
 
-const SAVE_KEY = 'campus_plays_car_games_v10_fit';
+const SAVE_KEY = 'campus_plays_car_games_v11_card';
 const RIVAL_LANES = [-4.8, 1.6, 4.8] as const;
 const PLAYER_START_X = -1.6;
 const ROAD_WIDTH = 14.8;
@@ -1929,6 +1929,10 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
         }
       }
 
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      const isNarrow = w < h;
+
       if (curScreen === 'garage') {
         turntableGroup.visible = true;
         startStrip.visible = false;
@@ -1940,9 +1944,8 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
         carRig.chassis.rotation.z = 0;
         carRig.chassis.rotation.x = 0;
         for (const f of carRig.nitroFlames) f.visible = false;
-        const isNarrowGarage = window.innerWidth < window.innerHeight;
-        const gDist = isNarrowGarage ? 7.2 : 5.6;
-        camera.position.set(Math.sin(garageAngle) * gDist, isNarrowGarage ? 2.2 : 1.75, Math.cos(garageAngle) * gDist);
+        const gDist = isNarrow ? 7.2 : 5.6;
+        camera.position.set(Math.sin(garageAngle) * gDist, isNarrow ? 2.2 : 1.75, Math.cos(garageAngle) * gDist);
         camera.lookAt(0, 0.25, 0);
         renderer.render(scene, camera);
         return;
@@ -1969,8 +1972,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             r.rig.group.visible = true;
             r.rig.group.position.set(r.laneX, 0, 0);
           });
-          const isNarrowStart = window.innerWidth < window.innerHeight;
-          camera.position.set(g.playerX * 0.5, isNarrowStart ? 3.4 : 2.5, isNarrowStart ? 9.4 : 7.2);
+          camera.position.set(g.playerX * 0.5, isNarrow ? 3.4 : 2.5, isNarrow ? 9.4 : 7.2);
           camera.lookAt(0, 0.8, -10);
           if (now - lastHudUpdate > 80) {
             lastHudUpdate = now;
@@ -2094,7 +2096,6 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
         audioRef.current?.update(g.rpmNorm, gas || nitroActive ? 1 : 0, nitroActive, true);
 
         const mode = camModeRef.current;
-        const isNarrow = window.innerWidth < window.innerHeight;
         const targetCamY = mode === 1 ? 1.65 : mode === 2 ? 4.8 : isNarrow ? 3.2 : 2.25;
         const targetCamZ = mode === 1 ? 4.6 : mode === 2 ? 9.5 : isNarrow ? 9.2 : 6.8;
         camera.position.x += (g.playerX * 0.68 - camera.position.x) * Math.min(1, dt * 8);
@@ -2269,7 +2270,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
   const arcOffset = arcTotal - arcTotal * rpmClamped;
 
   return (
-    <div className="fixed inset-0 z-[9999] h-[100dvh] w-[100vw] overflow-hidden select-none bg-slate-950 font-sans">
+    <div className="relative mx-auto h-[calc(100dvh-140px)] min-h-[540px] w-full max-w-5xl overflow-hidden rounded-2xl border border-white/15 bg-slate-950 font-sans select-none">
       <div ref={mountRef} className="absolute inset-0 h-full w-full" />
 
       {/* Top Bar */}
@@ -2577,7 +2578,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             </div>
           )}
 
-          {/* Speedometer - mobile landscape-eo top-right e thakbe, GAS/BRK er sathe overlap hobe na */}
+          {/* Speedometer */}
           <div className="pointer-events-auto absolute top-12 right-3 z-10 w-36 rounded-2xl border border-white/15 bg-slate-950/75 p-1.5 text-white backdrop-blur-md lg:top-auto lg:right-4 lg:bottom-4 lg:w-56 lg:p-3">
             <div className="flex items-center justify-between gap-1.5">
               <svg viewBox="0 0 120 72" className="h-11 w-20 overflow-visible sm:h-16 sm:w-28">
