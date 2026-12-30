@@ -1483,6 +1483,8 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
   const [muted, setMuted] = useState(false);
   const [camMode, setCamMode] = useState<0 | 1 | 2>(0);
   const [finishResult, setFinishResult] = useState({ position: 1, timeSec: 0, topSpeed: 0 });
+  const [isSceneReady, setIsSceneReady] = useState(false);
+  const [loadProgress, setLoadProgress] = useState(12);
   const [hud, setHud] = useState<HudState>({
     speedKmh: 0,
     gear: 1,
@@ -1501,6 +1503,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
   const audioRef = useRef<CarAudioEngine | null>(null);
   const carRigRef = useRef<CarRig | null>(null);
   const backfireTimerRef = useRef(0);
+  const hasBootedRef = useRef(false);
   const screenRef = useRef(screen);
   const camModeRef = useRef(camMode);
   const saveRef = useRef(save);
@@ -1723,6 +1726,13 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
+
+    const showBootLoader = !hasBootedRef.current;
+    if (showBootLoader) {
+      setIsSceneReady(false);
+      setLoadProgress(18);
+    }
+
     container.innerHTML = '';
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
@@ -1800,6 +1810,8 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
     const props = buildSceneryProps(selectedMap, bTex);
     for (const p of props) scene.add(p);
 
+    if (showBootLoader) setLoadProgress(64);
+
     const finishArch = new THREE.Group();
     const archPillarMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 });
     for (const side of [-1, 1]) {
@@ -1843,7 +1855,6 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
     carRigRef.current = carRig;
     scene.add(carRig.group);
 
-    // 2 Rivals (3 cars total)
     const rivalPool = CARS.filter((c) => c.id !== selectedCar.id).slice(0, 2);
     const rivalList: RivalEntity[] = rivalPool.map((rCar, idx) => {
       const rig = buildPlayerCar(
@@ -1879,6 +1890,15 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
       startStrip.position.z = -2.5;
     };
     worldResetFnRef.current = resetWorld;
+
+    let readyTimer = 0;
+    if (showBootLoader) {
+      setLoadProgress(100);
+      readyTimer = window.setTimeout(() => {
+        hasBootedRef.current = true;
+        setIsSceneReady(true);
+      }, 320);
+    }
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -2144,6 +2164,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
     window.addEventListener('resize', onResize);
 
     return () => {
+      if (readyTimer) window.clearTimeout(readyTimer);
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
       carRigRef.current = null;
@@ -2254,6 +2275,34 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
   return (
     <div className="relative mx-auto h-[calc(100dvh-140px)] min-h-[500px] w-full max-w-5xl overflow-hidden rounded-2xl border border-white/15 bg-slate-950 font-sans select-none">
       <div ref={mountRef} className="absolute inset-0 h-full w-full" />
+
+      {/* MOTORSPORT LOADING OVERLAY */}
+      {!isSceneReady && (
+        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-slate-950 px-6 text-white">
+          <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-slate-900/90 p-6 text-center shadow-2xl backdrop-blur-md">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-400/40 bg-sky-500/20 text-sky-300">
+              <Zap className="h-6 w-6 animate-pulse" />
+            </div>
+            <div className="text-[10px] font-black tracking-[0.25em] text-sky-400 uppercase">
+              Apex Motorsport
+            </div>
+            <h2 className="mt-1 text-xl font-black tracking-tight">{selectedCar.name}</h2>
+            <p className="mt-0.5 text-xs text-slate-400">
+              {selectedMap.name} • {selectedMap.desc}
+            </p>
+            <div className="mt-5 h-2 w-full overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-sky-400 via-indigo-400 to-amber-400 transition-all duration-300"
+                style={{ width: `${loadProgress}%` }}
+              />
+            </div>
+            <div className="mt-2 flex items-center justify-between text-[10px] font-bold text-slate-400">
+              <span>Building 3D garage &amp; shaders...</span>
+              <span className="tabular-nums text-white">{loadProgress}%</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Clean Top Bar */}
       <div className="pointer-events-none absolute top-0 right-0 left-0 z-20 flex items-center justify-between gap-2 p-2.5 sm:p-4">
