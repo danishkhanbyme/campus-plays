@@ -123,7 +123,7 @@ export interface CarGamesProps {
   isAdmin?: boolean;
 }
 
-const SAVE_KEY = 'campus_plays_car_games_v9_fps';
+const SAVE_KEY = 'campus_plays_car_games_v10_fit';
 const RIVAL_LANES = [-4.8, 1.6, 4.8] as const;
 const PLAYER_START_X = -1.6;
 const ROAD_WIDTH = 14.8;
@@ -2548,7 +2548,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
       {/* RACE HUD */}
       {screen === 'race' && (
         <>
-          <div className="pointer-events-none absolute top-11 left-1/2 z-10 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-white/15 bg-slate-950/75 px-3.5 py-1 text-white backdrop-blur-md sm:top-4 sm:gap-4 sm:px-5 sm:py-2">
+          <div className="pointer-events-none absolute top-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-white/15 bg-slate-950/75 px-3.5 py-1 text-white backdrop-blur-md sm:top-3 sm:gap-4 sm:px-5 sm:py-2">
             <div className="text-center">
               <div className="text-[8px] font-bold tracking-wider text-sky-400 sm:text-[10px]">POS</div>
               <div className="text-xs font-black tabular-nums sm:text-lg">
@@ -2577,8 +2577,8 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             </div>
           )}
 
-          {/* Speedometer */}
-          <div className="pointer-events-auto absolute top-11 right-2.5 z-10 w-36 rounded-2xl border border-white/15 bg-slate-950/75 p-1.5 text-white backdrop-blur-md sm:top-auto sm:right-4 sm:bottom-4 sm:w-56 sm:p-3">
+          {/* Speedometer - mobile landscape-eo top-right e thakbe, GAS/BRK er sathe overlap hobe na */}
+          <div className="pointer-events-auto absolute top-12 right-3 z-10 w-36 rounded-2xl border border-white/15 bg-slate-950/75 p-1.5 text-white backdrop-blur-md lg:top-auto lg:right-4 lg:bottom-4 lg:w-56 lg:p-3">
             <div className="flex items-center justify-between gap-1.5">
               <svg viewBox="0 0 120 72" className="h-11 w-20 overflow-visible sm:h-16 sm:w-28">
                 <path d="M 10 62 A 52 52 0 0 1 110 62" fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="9" strokeLinecap="round" />
