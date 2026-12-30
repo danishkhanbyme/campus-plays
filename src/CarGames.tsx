@@ -123,7 +123,7 @@ export interface CarGamesProps {
   isAdmin?: boolean;
 }
 
-const SAVE_KEY = 'campus_plays_car_games_v15_3car';
+const SAVE_KEY = 'campus_plays_car_games_v16_hq';
 const RIVAL_LANES = [-2.9, 2.9] as const;
 const PLAYER_START_X = 0;
 const ROAD_WIDTH = 10.6;
@@ -408,16 +408,16 @@ const MAPS: MapPreset[] = [
     skyMid: 0x0f1a33,
     skyBottom: 0x2a3b63,
     fogColor: 0x121c33,
-    fogDensity: 0.0045,
+    fogDensity: 0.004,
     roadBase: '#181c24',
     shoulderColor: '#f59e0b',
-    roadRoughness: 0.32,
-    roadMetalness: 0.38,
+    roadRoughness: 0.26,
+    roadMetalness: 0.44,
     groundColor: 0x0b101b,
-    hemiSky: 0x6f90d6,
-    hemiGround: 0x121622,
-    sunColor: 0xbfdbfe,
-    sunIntensity: 2.1,
+    hemiSky: 0x7da1e8,
+    hemiGround: 0x141926,
+    sunColor: 0xdbeafe,
+    sunIntensity: 2.35,
     sunPos: [22, 34, -40],
     accent: 'from-sky-500 to-indigo-600',
   },
@@ -429,16 +429,16 @@ const MAPS: MapPreset[] = [
     skyMid: 0x7cb0c2,
     skyBottom: 0xf6cfa0,
     fogColor: 0xc8d2c0,
-    fogDensity: 0.004,
+    fogDensity: 0.0036,
     roadBase: '#24282e',
     shoulderColor: '#ef4444',
-    roadRoughness: 0.65,
-    roadMetalness: 0.14,
+    roadRoughness: 0.58,
+    roadMetalness: 0.18,
     groundColor: 0x284729,
     hemiSky: 0xd4ecff,
     hemiGround: 0x354d2b,
     sunColor: 0xffe4b5,
-    sunIntensity: 2.5,
+    sunIntensity: 2.7,
     sunPos: [-32, 38, -50],
     accent: 'from-emerald-500 to-teal-700',
   },
@@ -450,16 +450,16 @@ const MAPS: MapPreset[] = [
     skyMid: 0xb85f54,
     skyBottom: 0xf7a45c,
     fogColor: 0xdf9b66,
-    fogDensity: 0.0038,
+    fogDensity: 0.0034,
     roadBase: '#2b2625',
     shoulderColor: '#f59e0b',
-    roadRoughness: 0.72,
-    roadMetalness: 0.12,
+    roadRoughness: 0.64,
+    roadMetalness: 0.16,
     groundColor: 0xc07e44,
     hemiSky: 0xffd1a3,
     hemiGround: 0x7d451e,
     sunColor: 0xffb36b,
-    sunIntensity: 2.55,
+    sunIntensity: 2.75,
     sunPos: [40, 22, -65],
     accent: 'from-amber-500 to-orange-700',
   },
@@ -471,16 +471,16 @@ const MAPS: MapPreset[] = [
     skyMid: 0x55a8df,
     skyBottom: 0xbce8fc,
     fogColor: 0xa4ddf5,
-    fogDensity: 0.0035,
+    fogDensity: 0.0032,
     roadBase: '#2c323c',
     shoulderColor: '#f8fafc',
-    roadRoughness: 0.58,
-    roadMetalness: 0.18,
+    roadRoughness: 0.52,
+    roadMetalness: 0.22,
     groundColor: 0xd8c395,
     hemiSky: 0xe0f2fe,
     hemiGround: 0x3b82a6,
     sunColor: 0xfff9e2,
-    sunIntensity: 2.5,
+    sunIntensity: 2.7,
     sunPos: [-42, 46, -40],
     accent: 'from-cyan-500 to-blue-600',
   },
@@ -752,6 +752,7 @@ function createCarbonTexture(): THREE.CanvasTexture {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(4, 4);
+  tex.anisotropy = 8;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -845,7 +846,7 @@ function createRoadTexture(preset: MapPreset): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 8;
+  tex.anisotropy = 16;
   tex.repeat.set(1, PROP_LOOP_LEN / ROAD_TILE_LEN);
   return tex;
 }
@@ -1077,10 +1078,10 @@ function buildPlayerCar(
 
   const paintMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(colorHex),
-    metalness: 0.82,
-    roughness: 0.14,
+    metalness: 0.84,
+    roughness: 0.12,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
+    clearcoatRoughness: 0.03,
     reflectivity: 1.0,
   });
   const carbonMat = new THREE.MeshPhysicalMaterial({
@@ -1741,10 +1742,10 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
     const height = container.clientHeight || window.innerHeight;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.24;
+    renderer.toneMappingExposure = 1.32;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
 
@@ -1757,11 +1758,11 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
 
     const camera = new THREE.PerspectiveCamera(56, width / height, 0.2, 340);
 
-    scene.add(new THREE.HemisphereLight(selectedMap.hemiSky, selectedMap.hemiGround, 1.45));
+    scene.add(new THREE.HemisphereLight(selectedMap.hemiSky, selectedMap.hemiGround, 1.55));
     const sun = new THREE.DirectionalLight(selectedMap.sunColor, selectedMap.sunIntensity);
     sun.position.set(selectedMap.sunPos[0], selectedMap.sunPos[1], selectedMap.sunPos[2]);
     scene.add(sun);
-    const rearKey = new THREE.DirectionalLight(0xffffff, 1.15);
+    const rearKey = new THREE.DirectionalLight(0xffffff, 1.25);
     rearKey.position.set(-14, 10, 20);
     scene.add(rearKey);
 
@@ -2066,7 +2067,6 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
           r.speedMs = Math.max(0, r.speedMs + Math.sign(diff) * Math.min(Math.abs(diff), maxChange));
           r.distanceM += r.speedMs * dt;
 
-          // Keep visual separation between rival 0 and rival 1 so they never stack on the same Z
           const rawDelta = g.distanceM - r.distanceM;
           const relZ = THREE.MathUtils.clamp(rawDelta, -95, 22);
           r.rig.group.position.set(r.laneX, 0, relZ);
@@ -2301,7 +2301,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
               />
             </div>
             <div className="mt-2 flex items-center justify-between text-[10px] font-bold text-slate-400">
-              <span>Building 3D garage &amp; shaders...</span>
+              <span>Building HQ 3D garage &amp; shaders...</span>
               <span className="tabular-nums text-white">{loadProgress}%</span>
             </div>
           </div>
@@ -2639,14 +2639,14 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             </div>
           </div>
 
-          {/* MOBILE: Manual Gear (-G / +G) clean bar above right pedals */}
+          {/* MOBILE LEFT SIDE: Manual Gear (-G / +G) above Left/Right steer */}
           {save.gearMode === 'manual' && (
-            <div className="pointer-events-auto absolute right-3 bottom-24 z-20 flex items-center gap-1.5 lg:hidden">
+            <div className="pointer-events-auto absolute bottom-24 left-3 z-20 flex items-center gap-1.5 lg:hidden">
               <button
                 type="button"
                 onClick={() => shiftGear(-1)}
                 style={{ touchAction: 'manipulation' }}
-                className="flex h-8 w-10 items-center justify-center rounded-lg border border-sky-400/60 bg-slate-950/90 text-[11px] font-black text-sky-200 shadow-lg active:scale-95"
+                className="flex h-9 w-12 items-center justify-center rounded-xl border border-sky-400/60 bg-slate-950/90 text-xs font-black text-sky-200 shadow-lg active:scale-95"
               >
                 -G
               </button>
@@ -2654,14 +2654,14 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
                 type="button"
                 onClick={() => shiftGear(1)}
                 style={{ touchAction: 'manipulation' }}
-                className="flex h-8 w-10 items-center justify-center rounded-lg border border-sky-400/60 bg-slate-950/90 text-[11px] font-black text-sky-200 shadow-lg active:scale-95"
+                className="flex h-9 w-12 items-center justify-center rounded-xl border border-sky-400/60 bg-slate-950/90 text-xs font-black text-sky-200 shadow-lg active:scale-95"
               >
                 +G
               </button>
             </div>
           )}
 
-          {/* MOBILE: Left / Right Buttons */}
+          {/* MOBILE LEFT SIDE: Left / Right Steer */}
           <div className="pointer-events-auto absolute bottom-4 left-3 z-20 flex items-center gap-2 lg:hidden">
             <button
               type="button"
@@ -2683,7 +2683,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             </button>
           </div>
 
-          {/* MOBILE: Pedals + Nitro */}
+          {/* MOBILE RIGHT SIDE: Nitro + Brake + Gas */}
           <div className="pointer-events-auto absolute right-3 bottom-4 z-20 flex items-end gap-2 lg:hidden">
             <button
               type="button"
