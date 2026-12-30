@@ -1484,7 +1484,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
   const [camMode, setCamMode] = useState<0 | 1 | 2>(0);
   const [finishResult, setFinishResult] = useState({ position: 1, timeSec: 0, topSpeed: 0 });
   const [isSceneReady, setIsSceneReady] = useState(false);
-  const [loadProgress, setLoadProgress] = useState(12);
+  const [loadProgress, setLoadProgress] = useState(14);
   const [hud, setHud] = useState<HudState>({
     speedKmh: 0,
     gear: 1,
@@ -1730,7 +1730,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
     const showBootLoader = !hasBootedRef.current;
     if (showBootLoader) {
       setIsSceneReady(false);
-      setLoadProgress(18);
+      setLoadProgress(22);
     }
 
     container.innerHTML = '';
@@ -1810,7 +1810,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
     const props = buildSceneryProps(selectedMap, bTex);
     for (const p of props) scene.add(p);
 
-    if (showBootLoader) setLoadProgress(64);
+    if (showBootLoader) setLoadProgress(65);
 
     const finishArch = new THREE.Group();
     const archPillarMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 });
@@ -1891,13 +1891,15 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
     };
     worldResetFnRef.current = resetWorld;
 
+    let progressTimer = 0;
     let readyTimer = 0;
     if (showBootLoader) {
-      setLoadProgress(100);
+      progressTimer = window.setTimeout(() => setLoadProgress(92), 450);
       readyTimer = window.setTimeout(() => {
+        setLoadProgress(100);
         hasBootedRef.current = true;
         setIsSceneReady(true);
-      }, 320);
+      }, 1050);
     }
 
     let rafId = 0;
@@ -2164,6 +2166,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
     window.addEventListener('resize', onResize);
 
     return () => {
+      if (progressTimer) window.clearTimeout(progressTimer);
       if (readyTimer) window.clearTimeout(readyTimer);
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
@@ -2631,6 +2634,26 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             </div>
           </div>
 
+          {/* MOBILE: Manual Gear (+G / -G) separated above right controls */}
+          {save.gearMode === 'manual' && (
+            <div className="pointer-events-auto absolute right-3 bottom-28 z-20 flex gap-1.5 lg:hidden">
+              <button
+                type="button"
+                onPointerDown={(e) => { e.preventDefault(); shiftGear(-1); }}
+                className="flex h-9 w-11 items-center justify-center rounded-xl border border-sky-400/50 bg-slate-950/85 text-xs font-black text-sky-200 backdrop-blur-md active:scale-95"
+              >
+                -G
+              </button>
+              <button
+                type="button"
+                onPointerDown={(e) => { e.preventDefault(); shiftGear(1); }}
+                className="flex h-9 w-11 items-center justify-center rounded-xl border border-sky-400/50 bg-slate-950/85 text-xs font-black text-sky-200 backdrop-blur-md active:scale-95"
+              >
+                +G
+              </button>
+            </div>
+          )}
+
           {/* MOBILE: Left / Right Buttons */}
           <div className="pointer-events-auto absolute bottom-4 left-3 z-20 flex items-center gap-2 lg:hidden">
             <button
@@ -2651,26 +2674,8 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             </button>
           </div>
 
-          {/* MOBILE: Pedals + Nitro + Manual Gear */}
+          {/* MOBILE: Pedals + Nitro */}
           <div className="pointer-events-auto absolute right-3 bottom-4 z-20 flex items-end gap-2 lg:hidden">
-            {save.gearMode === 'manual' && (
-              <div className="flex flex-col gap-1.5 pb-1">
-                <button
-                  type="button"
-                  onPointerDown={(e) => { e.preventDefault(); shiftGear(1); }}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/25 text-xs font-black text-sky-200 active:scale-95"
-                >
-                  +G
-                </button>
-                <button
-                  type="button"
-                  onPointerDown={(e) => { e.preventDefault(); shiftGear(-1); }}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/25 text-xs font-black text-sky-200 active:scale-95"
-                >
-                  -G
-                </button>
-              </div>
-            )}
             <button
               type="button"
               {...bindTouch('nitro')}
