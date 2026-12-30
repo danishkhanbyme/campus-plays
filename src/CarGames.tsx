@@ -123,7 +123,7 @@ export interface CarGamesProps {
   isAdmin?: boolean;
 }
 
-const SAVE_KEY = 'campus_plays_car_games_v11_card';
+const SAVE_KEY = 'campus_plays_car_games_v12_mobile';
 const RIVAL_LANES = [-4.8, 1.6, 4.8] as const;
 const PLAYER_START_X = -1.6;
 const ROAD_WIDTH = 14.8;
@@ -1931,7 +1931,8 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
 
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
-      const isNarrow = w < h;
+      const aspect = w / Math.max(1, h);
+      const isNarrow = aspect < 1.0;
 
       if (curScreen === 'garage') {
         turntableGroup.visible = true;
@@ -1944,8 +1945,10 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
         carRig.chassis.rotation.z = 0;
         carRig.chassis.rotation.x = 0;
         for (const f of carRig.nitroFlames) f.visible = false;
-        const gDist = isNarrow ? 7.2 : 5.6;
-        camera.position.set(Math.sin(garageAngle) * gDist, isNarrow ? 2.2 : 1.75, Math.cos(garageAngle) * gDist);
+        const gDist = isNarrow ? 8.4 : 5.8;
+        camera.fov = isNarrow ? 64 : 54;
+        camera.updateProjectionMatrix();
+        camera.position.set(Math.sin(garageAngle) * gDist, isNarrow ? 2.4 : 1.75, Math.cos(garageAngle) * gDist);
         camera.lookAt(0, 0.25, 0);
         renderer.render(scene, camera);
         return;
@@ -1972,7 +1975,9 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             r.rig.group.visible = true;
             r.rig.group.position.set(r.laneX, 0, 0);
           });
-          camera.position.set(g.playerX * 0.5, isNarrow ? 3.4 : 2.5, isNarrow ? 9.4 : 7.2);
+          camera.fov = isNarrow ? 72 : 58;
+          camera.updateProjectionMatrix();
+          camera.position.set(g.playerX * 0.45, isNarrow ? 4.4 : 2.6, isNarrow ? 12.2 : 7.4);
           camera.lookAt(0, 0.8, -10);
           if (now - lastHudUpdate > 80) {
             lastHudUpdate = now;
@@ -2096,13 +2101,15 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
         audioRef.current?.update(g.rpmNorm, gas || nitroActive ? 1 : 0, nitroActive, true);
 
         const mode = camModeRef.current;
-        const targetCamY = mode === 1 ? 1.65 : mode === 2 ? 4.8 : isNarrow ? 3.2 : 2.25;
-        const targetCamZ = mode === 1 ? 4.6 : mode === 2 ? 9.5 : isNarrow ? 9.2 : 6.8;
-        camera.position.x += (g.playerX * 0.68 - camera.position.x) * Math.min(1, dt * 8);
+        const targetCamY = mode === 1 ? 1.65 : mode === 2 ? 5.2 : isNarrow ? 4.2 : 2.35;
+        const targetCamZ = mode === 1 ? 4.8 : mode === 2 ? 10.6 : isNarrow ? 11.8 : 7.0;
+        const camFollowX = isNarrow ? g.playerX * 0.48 : g.playerX * 0.68;
+        camera.position.x += (camFollowX - camera.position.x) * Math.min(1, dt * 8);
         camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 8);
         camera.position.z += (targetCamZ - camera.position.z) * Math.min(1, dt * 8);
-        camera.lookAt(g.playerX * 0.88, 0.78, -14);
-        const targetFov = 54 + (speedKmh / 420) * 16 + (nitroActive ? 8 : 0);
+        camera.lookAt(camFollowX * 0.9, 0.78, -14);
+        const baseFov = isNarrow ? 68 : 54;
+        const targetFov = baseFov + (speedKmh / 420) * 14 + (nitroActive ? 7 : 0);
         camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
         camera.updateProjectionMatrix();
 
@@ -2270,7 +2277,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
   const arcOffset = arcTotal - arcTotal * rpmClamped;
 
   return (
-    <div className="relative mx-auto h-[calc(100dvh-140px)] min-h-[540px] w-full max-w-5xl overflow-hidden rounded-2xl border border-white/15 bg-slate-950 font-sans select-none">
+    <div className="relative mx-auto h-[calc(100dvh-140px)] min-h-[520px] w-full max-w-5xl overflow-hidden rounded-2xl border border-white/15 bg-slate-950 font-sans select-none">
       <div ref={mountRef} className="absolute inset-0 h-full w-full" />
 
       {/* Top Bar */}
@@ -2628,31 +2635,31 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
               onPointerUp={handleWheelEnd}
               onPointerCancel={handleWheelEnd}
               style={{ transform: `rotate(${wheelDeg}deg)` }}
-              className="flex h-28 w-28 touch-none items-center justify-center rounded-full border-[6px] border-slate-200/80 bg-slate-950/75 shadow-2xl backdrop-blur-md transition-transform duration-75 sm:h-32 sm:w-32"
+              className="flex h-24 w-24 touch-none items-center justify-center rounded-full border-[5px] border-slate-200/80 bg-slate-950/75 shadow-2xl backdrop-blur-md transition-transform duration-75 sm:h-28 sm:w-28"
             >
               <div className="relative flex h-full w-full items-center justify-center rounded-full border-2 border-sky-400/50">
-                <div className="h-2.5 w-full bg-slate-200/50" />
-                <div className="absolute h-7 w-7 rounded-full border-2 border-sky-400 bg-slate-900" />
+                <div className="h-2 w-full bg-slate-200/50" />
+                <div className="absolute h-6 w-6 rounded-full border-2 border-sky-400 bg-slate-900" />
               </div>
             </div>
-            <span className="text-[10px] font-black tracking-widest text-slate-200/90">STEER</span>
+            <span className="text-[9px] font-black tracking-widest text-slate-200/90">STEER</span>
           </div>
 
           {/* MOBILE SEGMENT 2: Real Car Pedals + Nitro + Manual Gear (Right) */}
-          <div className="pointer-events-auto absolute right-4 bottom-4 z-20 flex items-end gap-2.5 lg:hidden">
+          <div className="pointer-events-auto absolute right-4 bottom-4 z-20 flex items-end gap-2 lg:hidden">
             {save.gearMode === 'manual' && (
               <div className="flex flex-col gap-1.5 pb-1">
                 <button
                   type="button"
                   onPointerDown={(e) => { e.preventDefault(); shiftGear(1); }}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/25 text-xs font-black text-sky-200 active:scale-95"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/25 text-xs font-black text-sky-200 active:scale-95"
                 >
                   +G
                 </button>
                 <button
                   type="button"
                   onPointerDown={(e) => { e.preventDefault(); shiftGear(-1); }}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/25 text-xs font-black text-sky-200 active:scale-95"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/25 text-xs font-black text-sky-200 active:scale-95"
                 >
                   -G
                 </button>
@@ -2661,24 +2668,24 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             <button
               type="button"
               {...bindTouch('nitro')}
-              className="flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-400/60 bg-sky-500/35 text-sky-100 active:scale-95"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-sky-400/60 bg-sky-500/35 text-sky-100 active:scale-95"
             >
               <Zap className="h-5 w-5" />
             </button>
             <button
               type="button"
               {...bindTouch('down')}
-              className="flex h-14 w-12 flex-col items-center justify-center rounded-xl border border-rose-400/60 bg-rose-600/40 text-white active:scale-95"
+              className="flex h-13 w-11 flex-col items-center justify-center rounded-xl border border-rose-400/60 bg-rose-600/40 text-white active:scale-95"
             >
-              <ArrowDown className="h-5 w-5" />
+              <ArrowDown className="h-4 w-4" />
               <span className="text-[8px] font-black">BRK</span>
             </button>
             <button
               type="button"
               {...bindTouch('up')}
-              className="flex h-20 w-14 flex-col items-center justify-center rounded-xl border border-emerald-400/70 bg-emerald-600/50 text-white active:scale-95"
+              className="flex h-18 w-13 flex-col items-center justify-center rounded-xl border border-emerald-400/70 bg-emerald-600/50 text-white active:scale-95"
             >
-              <ArrowUp className="h-6 w-6" />
+              <ArrowUp className="h-5 w-5" />
               <span className="text-[8px] font-black">GAS</span>
             </button>
           </div>

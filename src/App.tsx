@@ -1995,7 +1995,7 @@ export default function App() {
     const k = `${id}-${lvl}-${gameRunId}`;
     if (id === 'candy') return <CandyGame key={k} {...props} />;
     if (id === 'bubble') return <BubbleShooterGame key={k} {...props} />;
-    if (id === 'car') return <ApexCarGame key={k} dark={dark} onBack={props.onBack} />;
+    if (id === 'car') return <ApexCarGame key={k} dark={dark} onBack={goGamesRoot} />;
 return <CarGame key={k} {...props} />;
   };
 if (authLoading) {
@@ -2722,7 +2722,7 @@ if (authLoading) {
           </div>
         )}
 
-        {mode === 'games' && activeGame && gameLevel === null && (
+        {mode === 'games' && activeGame && activeGame !== 'car' &&   (
           <div>
             <div className="mb-6 flex items-center justify-between">
               <h2 className="text-2xl sm:text-3xl font-extrabold">
@@ -2773,8 +2773,7 @@ if (authLoading) {
           </div>
         )}
 
-        {mode === 'games' && activeGame && gameLevel !== null && renderActiveGame(activeGame, gameLevel)}
-
+        {mode === 'games' && activeGame && (activeGame === 'car' || gameLevel !== null) && renderActiveGame(activeGame, gameLevel ?? 1)}
         {mode === 'fitness' && (
           <div className="mx-auto max-w-3xl pt-4">
             <h2 className="mb-8 text-center text-3xl font-extrabold">
