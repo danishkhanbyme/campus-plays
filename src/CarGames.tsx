@@ -123,7 +123,7 @@ export interface CarGamesProps {
   isAdmin?: boolean;
 }
 
-const SAVE_KEY = 'campus_plays_car_games_v8_clean';
+const SAVE_KEY = 'campus_plays_car_games_v9_fps';
 const RIVAL_LANES = [-4.8, 1.6, 4.8] as const;
 const PLAYER_START_X = -1.6;
 const ROAD_WIDTH = 14.8;
@@ -801,7 +801,7 @@ function createRoadTexture(preset: MapPreset): THREE.CanvasTexture {
     ctx.fillStyle = preset.roadBase;
     ctx.fillRect(0, 0, 1024, 1024);
 
-    for (let i = 0; i < 22000; i++) {
+    for (let i = 0; i < 16000; i++) {
       const x = Math.random() * 1024;
       const y = Math.random() * 1024;
       ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.095)';
@@ -849,7 +849,7 @@ function createRoadTexture(preset: MapPreset): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 8;
+  tex.anisotropy = 4;
   tex.repeat.set(1, PROP_LOOP_LEN / ROAD_TILE_LEN);
   return tex;
 }
@@ -983,18 +983,18 @@ function buildDetailedWheel(
 
   const sideSign = isRightSide ? 1 : -1;
   const tireMat = new THREE.MeshStandardMaterial({ color: 0x101216, roughness: 0.88 });
-  const tire = new THREE.Mesh(new THREE.CylinderGeometry(wheelR, wheelR, tireW, 24), tireMat);
+  const tire = new THREE.Mesh(new THREE.CylinderGeometry(wheelR, wheelR, tireW, 20), tireMat);
   tire.rotation.z = Math.PI / 2;
   spinMesh.add(tire);
 
   const rimR = wheelR * 0.69;
   const rimMat = new THREE.MeshStandardMaterial({ color: rimColor, metalness: 0.94, roughness: 0.16 });
-  const rimLip = new THREE.Mesh(new THREE.TorusGeometry(rimR * 0.96, 0.024, 8, 24), rimMat);
+  const rimLip = new THREE.Mesh(new THREE.TorusGeometry(rimR * 0.96, 0.024, 6, 20), rimMat);
   rimLip.rotation.y = Math.PI / 2;
   rimLip.position.x = sideSign * (tireW * 0.45);
   spinMesh.add(rimLip);
 
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(rimR * 0.25, rimR * 0.28, tireW * 0.96, 12), rimMat);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(rimR * 0.25, rimR * 0.28, tireW * 0.96, 10), rimMat);
   hub.rotation.z = Math.PI / 2;
   spinMesh.add(hub);
 
@@ -1136,8 +1136,8 @@ function buildPlayerCar(
     bevelEnabled: true,
     bevelThickness: 0.095,
     bevelSize,
-    bevelSegments: 4,
-    curveSegments: 16,
+    bevelSegments: 3,
+    curveSegments: 14,
   });
   bodyGeo.translate(0, 0, -bodyDepth / 2);
   bodyGeo.rotateY(Math.PI / 2);
@@ -1156,7 +1156,7 @@ function buildPlayerCar(
   const wellMat = new THREE.MeshStandardMaterial({ color: 0x06080c, roughness: 0.98 });
   for (const wz of [frontWheelZ, rearWheelZ]) {
     const liner = new THREE.Mesh(
-      new THREE.CylinderGeometry(wheelR + 0.06, wheelR + 0.06, car.width * 0.86, 18),
+      new THREE.CylinderGeometry(wheelR + 0.06, wheelR + 0.06, car.width * 0.86, 14),
       wellMat,
     );
     liner.rotation.z = Math.PI / 2;
@@ -1186,8 +1186,8 @@ function buildPlayerCar(
     bevelEnabled: true,
     bevelThickness: 0.075,
     bevelSize: 0.04,
-    bevelSegments: 4,
-    curveSegments: 16,
+    bevelSegments: 3,
+    curveSegments: 14,
   });
   cabGeo.translate(0, 0, -cabDepth / 2);
   cabGeo.rotateY(Math.PI / 2);
@@ -1216,7 +1216,7 @@ function buildPlayerCar(
     const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.045, 0.07), darkTrimMat);
     stalk.position.set(side * (car.width * 0.48), car.beltY + 0.07, -halfL * 0.16);
     chassis.add(stalk);
-    const mirror = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), carbonMat);
+    const mirror = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), carbonMat);
     mirror.scale.set(1.25, 0.68, 1.0);
     mirror.position.set(side * (car.width * 0.56), car.beltY + 0.11, -halfL * 0.16);
     chassis.add(mirror);
@@ -1232,7 +1232,6 @@ function buildPlayerCar(
     chassis.add(fin);
   }
 
-  // Detailed sculpted rear bumper fascia + LED lightbar
   const fascia = new THREE.Mesh(
     new THREE.BoxGeometry(car.width * 0.9, 0.28, 0.14),
     new THREE.MeshPhysicalMaterial({ color: 0x090c12, metalness: 0.45, roughness: 0.42, clearcoat: 0.6 }),
@@ -1258,7 +1257,7 @@ function buildPlayerCar(
     chassis.add(hl);
     if (isNight) {
       const beam = new THREE.Mesh(
-        new THREE.ConeGeometry(1.8, 14, 12, 1, true),
+        new THREE.ConeGeometry(1.8, 14, 10, 1, true),
         new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false }),
       );
       beam.rotation.x = Math.PI / 2;
@@ -1317,7 +1316,7 @@ function buildPlayerCar(
   const popMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.92 });
   for (const ex of [-0.36, 0.36]) {
     const tip = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.06, 0.06, 0.22, 14),
+      new THREE.CylinderGeometry(0.06, 0.06, 0.22, 12),
       new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.96, roughness: 0.18 }),
     );
     tip.rotation.x = Math.PI / 2;
@@ -1325,7 +1324,7 @@ function buildPlayerCar(
     chassis.add(tip);
 
     const fGroup = new THREE.Group();
-    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.95, 10), outerFlameMat);
+    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.95, 8), outerFlameMat);
     outer.rotation.x = Math.PI / 2;
     outer.position.z = 0.46;
     fGroup.add(outer);
@@ -1334,7 +1333,7 @@ function buildPlayerCar(
     chassis.add(fGroup);
     nitroFlames.push(fGroup);
 
-    const pop = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.52, 9), popMat);
+    const pop = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.52, 8), popMat);
     pop.rotation.x = Math.PI / 2;
     pop.position.set(ex, car.skirtY + 0.08, rearFaceZ + 0.36);
     pop.visible = false;
@@ -1377,7 +1376,7 @@ function buildPlayerCar(
 
 function buildSceneryProps(preset: MapPreset, bTex: THREE.CanvasTexture): THREE.Group[] {
   const props: THREE.Group[] = [];
-  const count = 28;
+  const count = 24;
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.72, roughness: 0.35 });
 
   for (let i = 0; i < count; i++) {
@@ -1404,21 +1403,21 @@ function buildSceneryProps(preset: MapPreset, bTex: THREE.CanvasTexture): THREE.
           g.add(lamp);
         }
       } else if (preset.id === 'forest') {
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0x4a3122, roughness: 0.92 }));
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 3.2, 6), new THREE.MeshStandardMaterial({ color: 0x4a3122, roughness: 0.92 }));
         trunk.position.y = 1.6;
         g.add(trunk);
-        const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.7, 5.0, 8), new THREE.MeshStandardMaterial({ color: 0x164a20, roughness: 0.86 }));
+        const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.7, 5.0, 6), new THREE.MeshStandardMaterial({ color: 0x164a20, roughness: 0.86 }));
         c1.position.y = 4.6;
         g.add(c1);
       } else if (preset.id === 'desert') {
         const mesa = new THREE.Mesh(
-          new THREE.CylinderGeometry(2.5 + Math.random() * 2, 4.5 + Math.random() * 3, 6 + Math.random() * 9, 7),
+          new THREE.CylinderGeometry(2.5 + Math.random() * 2, 4.5 + Math.random() * 3, 6 + Math.random() * 9, 6),
           new THREE.MeshStandardMaterial({ color: 0x9c5228, roughness: 0.95 }),
         );
         mesa.position.y = 3;
         g.add(mesa);
       } else {
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.32, 5.4, 8), new THREE.MeshStandardMaterial({ color: 0x73563a, roughness: 0.9 }));
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.32, 5.4, 6), new THREE.MeshStandardMaterial({ color: 0x73563a, roughness: 0.9 }));
         trunk.position.y = 2.7;
         g.add(trunk);
       }
@@ -1487,7 +1486,6 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
   const [garageTab, setGarageTab] = useState<'select' | 'mods'>('select');
   const [muted, setMuted] = useState(false);
   const [camMode, setCamMode] = useState<0 | 1 | 2>(0);
-  const [isPortraitMobile, setIsPortraitMobile] = useState(false);
   const [wheelDeg, setWheelDeg] = useState(0);
   const [finishResult, setFinishResult] = useState({ position: 1, timeSec: 0, topSpeed: 0 });
   const [hud, setHud] = useState<HudState>({
@@ -1559,7 +1557,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
   const handleWheelMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!wheelCenterRef.current) return;
     const dx = e.clientX - wheelCenterRef.current.x;
-    const clamped = Math.max(-55, Math.min(55, dx));
+    const clamped = Math.max(-60, Math.min(60, dx));
     setWheelDeg(clamped * 1.45);
     touchRef.current.left = clamped < -10;
     touchRef.current.right = clamped > 10;
@@ -1571,27 +1569,6 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
     touchRef.current.left = false;
     touchRef.current.right = false;
   };
-
-  useEffect(() => {
-    const checkOrientation = () => {
-      const mobile = window.innerWidth <= 920;
-      const portrait = window.innerHeight > window.innerWidth;
-      setIsPortraitMobile(mobile && portrait);
-    };
-    checkOrientation();
-    window.addEventListener('resize', checkOrientation);
-    window.addEventListener('orientationchange', checkOrientation);
-
-    const so = window.screen?.orientation as (ScreenOrientation & { lock?: (o: string) => Promise<void> }) | undefined;
-    if (so?.lock) {
-      so.lock('landscape').catch(() => {});
-    }
-
-    return () => {
-      window.removeEventListener('resize', checkOrientation);
-      window.removeEventListener('orientationchange', checkOrientation);
-    };
-  }, []);
 
   const clearAllInputs = useCallback(() => {
     keysRef.current.up = false;
@@ -1704,8 +1681,6 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
   const startRace = useCallback(() => {
     audioRef.current?.unlock();
     audioRef.current?.applyCar(CARS.find((c) => c.id === saveRef.current.selectedCarId) ?? CARS[0]);
-    const so = window.screen?.orientation as (ScreenOrientation & { lock?: (o: string) => Promise<void> }) | undefined;
-    if (so?.lock) so.lock('landscape').catch(() => {});
     resetRun();
     setScreen('race');
   }, [resetRun]);
@@ -1783,8 +1758,8 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
@@ -1798,7 +1773,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
     const envRT = createEnvRenderTarget(renderer, selectedMap);
     scene.environment = envRT.texture;
 
-    const camera = new THREE.PerspectiveCamera(56, width / height, 0.2, 360);
+    const camera = new THREE.PerspectiveCamera(56, width / height, 0.2, 340);
 
     scene.add(new THREE.HemisphereLight(selectedMap.hemiSky, selectedMap.hemiGround, 1.3));
     const sun = new THREE.DirectionalLight(selectedMap.sunColor, selectedMap.sunIntensity);
@@ -1843,11 +1818,11 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
 
     const turntableGroup = new THREE.Group();
     const turntable = new THREE.Mesh(
-      new THREE.CylinderGeometry(3.6, 3.8, 0.08, 48),
+      new THREE.CylinderGeometry(3.6, 3.8, 0.08, 36),
       new THREE.MeshPhysicalMaterial({ color: 0x0f141e, roughness: 0.14, metalness: 0.72, clearcoat: 1.0 }),
     );
     turntable.position.y = -0.03;
-    const ledRing = new THREE.Mesh(new THREE.TorusGeometry(3.55, 0.045, 8, 64), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    const ledRing = new THREE.Mesh(new THREE.TorusGeometry(3.55, 0.045, 6, 48), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
     ledRing.rotation.x = Math.PI / 2;
     ledRing.position.y = 0.02;
     turntableGroup.add(turntable, ledRing);
@@ -1994,7 +1969,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
           });
           camera.position.set(g.playerX * 0.5, 2.5, 7.2);
           camera.lookAt(0, 0.8, -10);
-          if (now - lastHudUpdate > 50) {
+          if (now - lastHudUpdate > 80) {
             lastHudUpdate = now;
             setHud((prev) => ({ ...prev, countdown: secCeil === 0 ? 0 : secCeil }));
           }
@@ -2126,7 +2101,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
         camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
         camera.updateProjectionMatrix();
 
-        if (now - lastHudUpdate > 50) {
+        if (now - lastHudUpdate > 80) {
           lastHudUpdate = now;
           setHud({
             speedKmh: Math.round(speedKmh),
@@ -2292,17 +2267,6 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
   return (
     <div className="fixed inset-0 z-50 h-[100dvh] w-full overflow-hidden select-none bg-slate-950 font-sans">
       <div ref={mountRef} className="absolute inset-0 h-full w-full" />
-
-      {/* Portrait Mobile Overlay — Phone ghoralei full screen */}
-      {isPortraitMobile && (
-        <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-slate-950/95 p-6 text-center text-white backdrop-blur-md">
-          <div className="mb-3 text-5xl">📱↻</div>
-          <h3 className="text-xl font-black tracking-wide">ROTATE YOUR PHONE</h3>
-          <p className="mt-1.5 text-xs text-slate-300">
-            Landscape mode-e phone-ta ghuriye nao
-          </p>
-        </div>
-      )}
 
       {/* Top Bar — ZERO Overlap */}
       <div className="pointer-events-none absolute top-0 right-0 left-0 z-20 flex flex-col gap-1.5 p-2.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
@@ -2651,26 +2615,26 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             </div>
           </div>
 
-          {/* MOBILE SEGMENT 1: Touch Steering Wheel (Left) */}
-          <div className="pointer-events-auto absolute bottom-3 left-3 z-20 flex flex-col items-center gap-1 md:hidden">
+          {/* MOBILE SEGMENT 1: Boro Touch Steering Wheel (Left) */}
+          <div className="pointer-events-auto absolute bottom-4 left-4 z-20 flex flex-col items-center gap-1 lg:hidden">
             <div
               onPointerDown={handleWheelStart}
               onPointerMove={handleWheelMove}
               onPointerUp={handleWheelEnd}
               onPointerCancel={handleWheelEnd}
               style={{ transform: `rotate(${wheelDeg}deg)` }}
-              className="flex h-24 w-24 touch-none items-center justify-center rounded-full border-[5px] border-slate-300/70 bg-slate-950/65 shadow-2xl backdrop-blur-md transition-transform duration-75"
+              className="flex h-28 w-28 touch-none items-center justify-center rounded-full border-[6px] border-slate-200/80 bg-slate-950/75 shadow-2xl backdrop-blur-md transition-transform duration-75 sm:h-32 sm:w-32"
             >
-              <div className="relative flex h-full w-full items-center justify-center rounded-full border-2 border-sky-400/40">
-                <div className="h-2 w-full bg-slate-300/40" />
-                <div className="absolute h-6 w-6 rounded-full border-2 border-sky-400 bg-slate-900" />
+              <div className="relative flex h-full w-full items-center justify-center rounded-full border-2 border-sky-400/50">
+                <div className="h-2.5 w-full bg-slate-200/50" />
+                <div className="absolute h-7 w-7 rounded-full border-2 border-sky-400 bg-slate-900" />
               </div>
             </div>
-            <span className="text-[9px] font-black tracking-widest text-slate-300/80">STEER</span>
+            <span className="text-[10px] font-black tracking-widest text-slate-200/90">STEER</span>
           </div>
 
           {/* MOBILE SEGMENT 2: Real Car Pedals + Nitro + Manual Gear (Right) */}
-          <div className="pointer-events-auto absolute right-3 bottom-3 z-20 flex items-end gap-2 md:hidden">
+          <div className="pointer-events-auto absolute right-4 bottom-4 z-20 flex items-end gap-2.5 lg:hidden">
             {save.gearMode === 'manual' && (
               <div className="flex flex-col gap-1.5 pb-1">
                 <button
