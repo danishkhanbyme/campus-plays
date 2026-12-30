@@ -123,11 +123,10 @@ export interface CarGamesProps {
   isAdmin?: boolean;
 }
 
-const SAVE_KEY = 'campus_plays_car_games_v13_3car';
-// 3-Car Sprint (1 Player + 2 Rivals) across a tighter 3-lane road so every car fits cleanly on mobile
-const RIVAL_LANES = [-3.6, 3.6] as const;
+const SAVE_KEY = 'campus_plays_car_games_v14_3car';
+const RIVAL_LANES = [-2.9, 2.9] as const;
 const PLAYER_START_X = 0;
-const ROAD_WIDTH = 11.4;
+const ROAD_WIDTH = 10.6;
 const ROAD_TILE_LEN = 22;
 const PROP_LOOP_LEN = 280;
 const RACE_DISTANCE_M = 2000;
@@ -409,7 +408,7 @@ const MAPS: MapPreset[] = [
     skyMid: 0x0f1a33,
     skyBottom: 0x2a3b63,
     fogColor: 0x121c33,
-    fogDensity: 0.0055,
+    fogDensity: 0.0045,
     roadBase: '#181c24',
     shoulderColor: '#f59e0b',
     roadRoughness: 0.32,
@@ -430,7 +429,7 @@ const MAPS: MapPreset[] = [
     skyMid: 0x7cb0c2,
     skyBottom: 0xf6cfa0,
     fogColor: 0xc8d2c0,
-    fogDensity: 0.0046,
+    fogDensity: 0.004,
     roadBase: '#24282e',
     shoulderColor: '#ef4444',
     roadRoughness: 0.65,
@@ -451,7 +450,7 @@ const MAPS: MapPreset[] = [
     skyMid: 0xb85f54,
     skyBottom: 0xf7a45c,
     fogColor: 0xdf9b66,
-    fogDensity: 0.0042,
+    fogDensity: 0.0038,
     roadBase: '#2b2625',
     shoulderColor: '#f59e0b',
     roadRoughness: 0.72,
@@ -472,7 +471,7 @@ const MAPS: MapPreset[] = [
     skyMid: 0x55a8df,
     skyBottom: 0xbce8fc,
     fogColor: 0xa4ddf5,
-    fogDensity: 0.0038,
+    fogDensity: 0.0035,
     roadBase: '#2c323c',
     shoulderColor: '#f8fafc',
     roadRoughness: 0.58,
@@ -809,7 +808,6 @@ function createRoadTexture(preset: MapPreset): THREE.CanvasTexture {
       ctx.fillRect(x, y, 2, 2);
     }
 
-    // 3 crisp lanes matching 3-Car Sprint
     const laneCenters = [190, 512, 834];
     for (const lc of laneCenters) {
       for (const tireOff of [-46, 46]) {
@@ -834,7 +832,6 @@ function createRoadTexture(preset: MapPreset): THREE.CanvasTexture {
     ctx.fillRect(46, 0, 12, 1024);
     ctx.fillRect(966, 0, 12, 1024);
 
-    // 2 dashed lane dividers for 3 lanes
     for (const dx of [351, 673]) {
       for (let y = 24; y < 1024; y += 256) {
         ctx.fillStyle = 'rgba(248,250,252,0.9)';
@@ -1382,11 +1379,11 @@ function buildSceneryProps(preset: MapPreset, bTex: THREE.CanvasTexture): THREE.
     const z = -i * (PROP_LOOP_LEN / count) + 20;
     for (const side of [-1, 1]) {
       const g = new THREE.Group();
-      const xOffset = side * (ROAD_WIDTH / 2 + 4.2 + Math.random() * 14);
+      const xOffset = side * (ROAD_WIDTH / 2 + 4.8 + Math.random() * 14);
       g.position.set(xOffset, 0, z);
 
       if (preset.id === 'city') {
-        const h = 16 + Math.random() * 32;
+        const h = 14 + Math.random() * 26;
         const b = new THREE.Mesh(
           new THREE.BoxGeometry(6 + Math.random() * 6, h, 6 + Math.random() * 6),
           new THREE.MeshStandardMaterial({ map: bTex, roughness: 0.32, metalness: 0.55 }),
@@ -1730,7 +1727,6 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
 
-    // Sharper quality: antialias enabled + higher pixel ratio cap
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
@@ -1791,11 +1787,11 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
 
     const turntableGroup = new THREE.Group();
     const turntable = new THREE.Mesh(
-      new THREE.CylinderGeometry(3.6, 3.8, 0.08, 36),
+      new THREE.CylinderGeometry(3.5, 3.7, 0.08, 36),
       new THREE.MeshPhysicalMaterial({ color: 0x0f141e, roughness: 0.14, metalness: 0.72, clearcoat: 1.0 }),
     );
     turntable.position.y = -0.03;
-    const ledRing = new THREE.Mesh(new THREE.TorusGeometry(3.55, 0.045, 6, 48), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    const ledRing = new THREE.Mesh(new THREE.TorusGeometry(3.45, 0.045, 6, 48), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
     ledRing.rotation.x = Math.PI / 2;
     ledRing.position.y = 0.02;
     turntableGroup.add(turntable, ledRing);
@@ -1913,17 +1909,18 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
         startStrip.visible = false;
         finishArch.visible = false;
         for (const r of rivalList) r.rig.group.visible = false;
-        garageAngle += dt * 0.38;
+        garageAngle += dt * 0.36;
         carRig.group.position.set(0, 0.02, 0);
         carRig.group.rotation.y = 0;
         carRig.chassis.rotation.z = 0;
         carRig.chassis.rotation.x = 0;
         for (const f of carRig.nitroFlames) f.visible = false;
-        const gDist = isNarrow ? 7.8 : 5.8;
-        camera.fov = isNarrow ? 60 : 54;
+        // Closer framing on mobile so the car sits clearly in the open garage band above the specs card
+        const gDist = isNarrow ? 5.1 : 5.7;
+        camera.fov = isNarrow ? 54 : 52;
         camera.updateProjectionMatrix();
-        camera.position.set(Math.sin(garageAngle) * gDist, isNarrow ? 2.2 : 1.75, Math.cos(garageAngle) * gDist);
-        camera.lookAt(0, 0.25, 0);
+        camera.position.set(Math.sin(garageAngle) * gDist, isNarrow ? 1.48 : 1.72, Math.cos(garageAngle) * gDist);
+        camera.lookAt(0, isNarrow ? 0.68 : 0.32, 0);
         renderer.render(scene, camera);
         return;
       }
@@ -1949,9 +1946,9 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             r.rig.group.visible = true;
             r.rig.group.position.set(r.laneX, 0, 0);
           });
-          camera.fov = isNarrow ? 66 : 58;
+          camera.fov = isNarrow ? 60 : 58;
           camera.updateProjectionMatrix();
-          camera.position.set(g.playerX * 0.4, isNarrow ? 3.8 : 2.6, isNarrow ? 11.2 : 7.4);
+          camera.position.set(g.playerX * 0.4, isNarrow ? 3.1 : 2.6, isNarrow ? 8.6 : 7.4);
           camera.lookAt(0, 0.8, -10);
           if (now - lastHudUpdate > 80) {
             lastHudUpdate = now;
@@ -2032,19 +2029,20 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
         let aheadCount = 0;
         for (const r of rivalList) {
           const gap = r.distanceM - g.distanceM;
-          const desiredCruiseMs = (stats.topSpeedKmh / 3.6) * 0.84 * r.basePaceFactor;
+          const desiredCruiseMs = (stats.topSpeedKmh / 3.6) * 0.88 * r.basePaceFactor;
           const rubberAdjust =
-            gap > 22 ? -Math.min(18, (gap - 22) * 0.45) :
-            gap < -22 ? Math.min(20, (-gap - 22) * 0.5) : 0;
+            gap > 16 ? -Math.min(18, (gap - 16) * 0.5) :
+            gap < -16 ? Math.min(20, (-gap - 16) * 0.55) : 0;
           const targetSpeed = Math.max(22, desiredCruiseMs + rubberAdjust);
           const diff = targetSpeed - r.speedMs;
-          const maxChange = (diff > 0 ? 15.5 : 10.5) * dt;
+          const maxChange = (diff > 0 ? 16.5 : 11.5) * dt;
           r.speedMs = Math.max(0, r.speedMs + Math.sign(diff) * Math.min(Math.abs(diff), maxChange));
           r.distanceM += r.speedMs * dt;
 
-          const relZ = g.distanceM - r.distanceM;
+          // Keep rivals in visible battle range so all 3 cars stay easy to spot
+          const relZ = THREE.MathUtils.clamp(g.distanceM - r.distanceM, -55, 22);
           r.rig.group.position.set(r.laneX, 0, relZ);
-          r.rig.group.visible = relZ > -220 && relZ < 45;
+          r.rig.group.visible = true;
           const rSpin = (r.speedMs * dt) / 0.35;
           for (const wg of r.rig.wheelSpinGroups) wg.rotation.x -= rSpin;
           if (r.distanceM > g.distanceM) aheadCount += 1;
@@ -2075,14 +2073,14 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
         audioRef.current?.update(g.rpmNorm, gas || nitroActive ? 1 : 0, nitroActive, true);
 
         const mode = camModeRef.current;
-        const targetCamY = mode === 1 ? 1.65 : mode === 2 ? 5.2 : isNarrow ? 3.8 : 2.35;
-        const targetCamZ = mode === 1 ? 4.8 : mode === 2 ? 10.6 : isNarrow ? 11.2 : 7.0;
-        const camFollowX = isNarrow ? g.playerX * 0.42 : g.playerX * 0.68;
+        const targetCamY = mode === 1 ? 1.65 : mode === 2 ? 5.2 : isNarrow ? 3.1 : 2.35;
+        const targetCamZ = mode === 1 ? 4.8 : mode === 2 ? 10.6 : isNarrow ? 8.5 : 7.0;
+        const camFollowX = isNarrow ? g.playerX * 0.48 : g.playerX * 0.68;
         camera.position.x += (camFollowX - camera.position.x) * Math.min(1, dt * 8);
         camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 8);
         camera.position.z += (targetCamZ - camera.position.z) * Math.min(1, dt * 8);
-        camera.lookAt(camFollowX * 0.9, 0.78, -14);
-        const baseFov = isNarrow ? 65 : 54;
+        camera.lookAt(camFollowX * 0.9, 0.85, -14);
+        const baseFov = isNarrow ? 60 : 54;
         const targetFov = baseFov + (speedKmh / 420) * 14 + (nitroActive ? 7 : 0);
         camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
         camera.updateProjectionMatrix();
@@ -2254,7 +2252,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
     <div className="relative mx-auto h-[calc(100dvh-140px)] min-h-[500px] w-full max-w-5xl overflow-hidden rounded-2xl border border-white/15 bg-slate-950 font-sans select-none">
       <div ref={mountRef} className="absolute inset-0 h-full w-full" />
 
-      {/* Clean Top Bar (No overlap on mobile) */}
+      {/* Clean Top Bar */}
       <div className="pointer-events-none absolute top-0 right-0 left-0 z-20 flex items-center justify-between gap-2 p-2.5 sm:p-4">
         <div className="pointer-events-auto flex items-center gap-1.5">
           {screen === 'garage' && onBack && (
@@ -2325,7 +2323,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
       {/* GARAGE & MODIFICATION SHOP */}
       {screen === 'garage' && (
         <>
-          <div className="pointer-events-none absolute inset-x-0 top-[36%] z-10 flex -translate-y-1/2 items-center justify-between px-3 sm:px-6">
+          <div className="pointer-events-none absolute inset-x-0 top-[30%] z-10 flex -translate-y-1/2 items-center justify-between px-3 sm:top-[36%] sm:px-6">
             <button type="button" onClick={() => cycleCar(-1)} className={`pointer-events-auto rounded-full border p-2.5 backdrop-blur-md hover:scale-110 sm:p-3 ${shellPanel}`}>
               <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
             </button>
@@ -2540,7 +2538,6 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             </div>
           )}
 
-          {/* Compact Speedometer positioned cleanly below top bar */}
           <div className="pointer-events-auto absolute top-14 right-2.5 z-10 w-36 rounded-2xl border border-white/15 bg-slate-950/75 p-1.5 text-white backdrop-blur-md lg:top-auto lg:right-4 lg:bottom-4 lg:w-56 lg:p-3">
             <div className="flex items-center justify-between gap-1.5">
               <svg viewBox="0 0 120 72" className="h-11 w-20 overflow-visible sm:h-16 sm:w-28">
@@ -2582,7 +2579,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             </div>
           </div>
 
-          {/* MOBILE: Left / Right Buttons (Steering Wheel Removed) */}
+          {/* MOBILE: Left / Right Buttons */}
           <div className="pointer-events-auto absolute bottom-4 left-3 z-20 flex items-center gap-2 lg:hidden">
             <button
               type="button"
@@ -2602,7 +2599,7 @@ export default function ApexCarGame({ dark = true, onBack, isAdmin }: CarGamesPr
             </button>
           </div>
 
-          {/* MOBILE: Pedals + Nitro + Manual Gear (Right) */}
+          {/* MOBILE: Pedals + Nitro + Manual Gear */}
           <div className="pointer-events-auto absolute right-3 bottom-4 z-20 flex items-end gap-2 lg:hidden">
             {save.gearMode === 'manual' && (
               <div className="flex flex-col gap-1.5 pb-1">
